@@ -29,12 +29,3 @@
 # indicators = ["Private sector instruments"]
 # columns = ["value_usd_current"]
 # max_rel = 0.05
-
-[[delta]]
-view = "financing_view"
-kind = "anomaly"
-reason = "US ODA fell by more than half in 2025 after the US cut foreign aid and closed USAID"
-years = [2025]
-donors = ["United States"]
-indicators = ["Grant equivalents"]
-max_rel = 0.65

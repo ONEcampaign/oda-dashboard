@@ -1,11 +1,11 @@
 year,donor_name,recipient_name,value
-2024,United States,Ukraine,9903.84
+2024,United States,Ukraine,9903.85
 2024,Germany,Ukraine,3867.37
 2024,France,Ukraine,2115.9
 2024,Italy,Ukraine,1573.98
 2024,Spain,Ukraine,1160.77
 2024,Norway,Ukraine,903.91
-2024,Poland,Ukraine,781.83
+2024,Poland,Ukraine,781.84
 2024,Netherlands,Ukraine,777.68
 2024,Sweden,Ukraine,745.07
 2024,Canada,Ukraine,718.48
@@ -49,15 +49,15 @@ year,donor_name,recipient_name,value
 2023,Austria,Ukraine,311.14
 2023,Ireland,Ukraine,261.44
 2023,Finland,Ukraine,230.04
-2023,Romania,Ukraine,199.41
+2023,Romania,Ukraine,199.42
 2023,Switzerland,Ukraine,183.77
 2023,Czechia,Ukraine,176.54
 2023,Portugal,Ukraine,170.83
 2023,Greece,Ukraine,142.35
 2023,Lithuania,Ukraine,110.13
-2023,Slovak Republic,Ukraine,78.44
+2023,Slovak Republic,Ukraine,78.43
 2023,Korea,Ukraine,66.81
-2023,Slovenia,Ukraine,55.41
+2023,Slovenia,Ukraine,55.4
 2023,Luxembourg,Ukraine,50.02
 2023,Australia,Ukraine,45.57
 2023,Latvia,Ukraine,44.31
@@ -68,15 +68,15 @@ year,donor_name,recipient_name,value
 2022,United States,Ukraine,10193.81
 2022,Germany,Ukraine,4252.59
 2022,France,Ukraine,1578.61
-2022,Italy,Ukraine,1263.06
-2022,United Kingdom,Ukraine,976.54
+2022,Italy,Ukraine,1263.07
+2022,United Kingdom,Ukraine,976.53
 2022,Canada,Ukraine,899.77
 2022,Poland,Ukraine,811.18
 2022,Spain,Ukraine,763.86
 2022,Netherlands,Ukraine,682.72
 2022,Japan,Ukraine,498.68
 2022,Norway,Ukraine,476.43
-2022,Sweden,Ukraine,449.68
+2022,Sweden,Ukraine,449.67
 2022,Belgium,Ukraine,403.71
 2022,Denmark,Ukraine,306.93
 2022,Switzerland,Ukraine,283.26
@@ -86,9 +86,9 @@ year,donor_name,recipient_name,value
 2022,Czechia,Ukraine,166.11
 2022,Portugal,Ukraine,157.51
 2022,Romania,Ukraine,150.88
-2022,Hungary,Ukraine,114.66
-2022,Greece,Ukraine,105.43
-2022,Lithuania,Ukraine,101.2
+2022,Hungary,Ukraine,114.65
+2022,Greece,Ukraine,105.44
+2022,Lithuania,Ukraine,101.19
 2022,Korea,Ukraine,84.24
 2022,Australia,Ukraine,62.99
 2022,Slovak Republic,Ukraine,61.43

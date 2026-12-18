@@ -17,6 +17,12 @@ PYTHONPATH=. uv run python src/data/scripts/register_bulk_files.py --dir <dir>
 PYTHONPATH=. uv run python src/data/scripts/prewarm_cache.py
 ```
 
+The OECD can load a DAC1 or DAC2A release into its API before its file server carries it. `build_dac_tables_from_api.py` downloads both tables from the API with oda-reader and writes them as `Table1_Data.zip` and `Table2a_Data.zip` in the bulk layout, so they can be registered or uploaded like the OECD's files. It needs a directory with earlier copies of both, for Russia, which the API leaves out:
+
+```bash
+PYTHONPATH=. uv run python src/data/scripts/build_dac_tables_from_api.py --previous <dir> --dir <output dir>
+```
+
 The cache lives in `src/data/cache/oda-reader`. Set `ODA_READER_CACHE_DIR` to use another directory.
 
 `src/data/scripts/validate.py` checks the built views and compares them with `topic_page`. `scripts/snapshot_baseline.sh` downloads the views in production (for sectors, only the live dataset version) into `validation_data/baseline`, which `validate.py --baseline validation_data/baseline` compares against.

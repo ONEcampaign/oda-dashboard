@@ -40,7 +40,6 @@ from src.data.analysis_tools.transformations import (
     widen_currency_price,
 )
 from src.data.config import (
-    BASE_TIME,
     BILATERAL,
     DAC2A_RECIPIENT_AGGREGATES,
     DAC2A_RECIPIENTS,
@@ -55,11 +54,12 @@ from src.data.config import (
     PROVIDERS,
     RECIPIENTS_LINES,
     RECIPIENTS_ORDER,
+    RECIPIENTS_TIME,
     SAHEL_RECIPIENTS,
     logger,
 )
 
-YEARS: range = range(BASE_TIME["start"], BASE_TIME["end"] + 1)
+YEARS: range = range(RECIPIENTS_TIME["start"], RECIPIENTS_TIME["end"] + 1)
 # DAC2A lines 206 and 106 are net disbursements; the EU weight must use the same basis.
 NET: str = "net_disbursement"
 
@@ -153,7 +153,7 @@ def combined_recipients(
     group_names = aggregate_recipient_names(dac2a)
 
     converted = add_currencies_and_prices(
-        dac2a, base_year=BASE_TIME["base"], provenance=provenance
+        dac2a, base_year=RECIPIENTS_TIME["base"], provenance=provenance
     )
     eu27_eui = build_eu27_eui_total(
         converted, eui_weights(ctx, YEARS, basis=NET, provenance=provenance)
@@ -246,7 +246,7 @@ def main() -> None:
             "indicator_name": [],
             "year": [],
         },
-        base_year=BASE_TIME["base"],
+        base_year=RECIPIENTS_TIME["base"],
         extra={"provenance": provenance.to_dict()},
         defaults={
             "donor_name": DEFAULT_DONOR,

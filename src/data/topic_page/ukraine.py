@@ -33,7 +33,7 @@ UKRAINE_CODE: int = 85
 UKRAINE_NAME: str = "Ukraine"
 CRS_BILATERAL_ODA: str = "oecd.crs.bilateral_oda"
 GRANT_EQUIVALENT: str = "grant_equivalent"
-# CRS and DAC2A hold no full year after LATEST_YEAR_DETAIL.
+# The CRS holds no full year after LATEST_YEAR_DETAIL.
 YEARS: range = range(SHORT_START_YEAR, LATEST_YEAR_DETAIL + 1)
 DONOR_YEAR: list[str] = ["donor_code", "year"]
 

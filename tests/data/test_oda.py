@@ -341,19 +341,19 @@ def test_conversion_factors_raise_on_a_fallback_nobody_allowed(monkeypatch):
 
 
 def test_preliminary_year_fallbacks_are_allowed_only_at_that_base_year(monkeypatch):
-    saudi_arabia = 566
-    _fallback_for(monkeypatch, {saudi_arabia})
+    thailand = 764
+    _fallback_for(monkeypatch, {thailand})
 
     out = oda_tools.conversion_factors(
-        entities=[saudi_arabia],
+        entities=[thailand],
         years=[2023],
         base_year=DAC1_PRELIMINARY_YEAR,
         currencies=["USD"],
     )
     assert len(out) == 1
-    with pytest.raises(ValueError, match=r"donor codes \[566\]"):
+    with pytest.raises(ValueError, match=r"donor codes \[764\]"):
         oda_tools.conversion_factors(
-            entities=[saudi_arabia],
+            entities=[thailand],
             years=[2023],
             base_year=DAC1_PRELIMINARY_YEAR - 1,
             currencies=["USD"],

@@ -107,8 +107,7 @@ function App() {
                 members' contributions to the institutions twice. The Financing and Recipients tabs keep only the share of
                 EU Institutions' spending not funded by EU members. The Sectors tab removes members' multilateral spending
                 that passes through EU institutions. The Gender tab adds the two together, because members'
-                contributions to the institutions are not part of that data. The Financing tab shows this group up to
-                2024, the last year for which members' contributions are reported.
+                contributions to the institutions are not part of that data.
               </p>
               <h2 className="font-bold text-xl mt-8 mb-2">How are recipient groups defined?</h2>
               <p>
@@ -159,8 +158,7 @@ function App() {
               <p>
                 The OECD's preliminary data for the latest year are incomplete. The split of Total ODA into grants and
                 non-grants is left out for a group in any year where members that do not report it account for more than
-                1% of the group's Total ODA. Countries that report the split keep their own figures. EU27 & EU
-                Institutions is shown up to 2024, as explained above.
+                1% of the group's Total ODA. Countries that report the split keep their own figures.
               </p>
               <p>
                 From 2018 to 2022 private sector instruments were reported under provisional methods, as net flows, and

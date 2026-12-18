@@ -33,15 +33,19 @@ LONG_START_YEAR: int = 2000
 # data (t-2 to t), so they start two years after the MultiSystem's 2011; see
 # IMPUTED_MULTILATERAL_START_YEAR in src/data/config.py.
 SECTORS_START_YEAR: int = IMPUTED_MULTILATERAL_START_YEAR
+# The latest year of each OECD source: DAC1 totals; DAC2A recipients (Africa, regions and income
+# groups); and the CRS and MultiSystem (sectors and Ukraine), which the OECD can publish last.
 LATEST_YEAR_AGG: int = 2025
+LATEST_YEAR_RECIPIENTS: int = 2025
 LATEST_YEAR_DETAIL: int = 2024
 # Every constant price on the topic page is in USD of the latest aggregate year.
 CONSTANT_YEAR: int = LATEST_YEAR_AGG
 
 # Years plotted by the article charts whose files are cut to a window, ending at their latest year.
 CHART_WINDOW_YEARS: int = 10
-# First year of the ODA article's three mini charts (Africa, health, humanitarian), which run
-# to LATEST_YEAR_DETAIL.
+# First year of the ODA article's mini charts: Africa, which runs to LATEST_YEAR_RECIPIENTS, and
+# health and humanitarian, which run to LATEST_YEAR_DETAIL.
+AFRICA_CHART_START_YEAR: int = LATEST_YEAR_RECIPIENTS - CHART_WINDOW_YEARS + 1
 MINI_CHART_START_YEAR: int = LATEST_YEAR_DETAIL - CHART_WINDOW_YEARS + 1
 # First year of oda_covid.csv, the article's COVID, refugees and Ukraine chart, which runs to
 # LATEST_YEAR_AGG.
@@ -78,11 +82,13 @@ KEY_NUMBER_KEYS: frozenset[str] = frozenset(
         "total_oda_change_noun",
         "oda_gni",
         "oda_gni_distance",
-        # overview.py, granular (LATEST_YEAR_DETAIL)
-        "latest_year_detail",
+        # overview.py, recipients (LATEST_YEAR_RECIPIENTS)
+        "latest_year_recipients",
         "aid_to_africa",
         "aid_to_africa_share",
         "aid_to_incomes",
+        # overview.py, sectors (LATEST_YEAR_DETAIL)
+        "latest_year_detail",
         "aid_to_health",
         "aid_to_health_share",
         "aid_to_humanitarian",
