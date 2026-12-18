@@ -29,7 +29,12 @@ import oda_reader
 import pandas as pd
 
 from src.data.analysis_tools import oda
-from src.data.config import DAC2A_API_ONLY_RECIPIENTS, FINANCING_TIME, logger
+from src.data.config import (
+    DAC2A_API_ONLY_RECIPIENTS,
+    FINANCING_TIME,
+    RECIPIENTS_TIME,
+    logger,
+)
 from src.data.scripts.register_bulk_files import BULK_FILES, DEFAULT_BULK_DIR
 
 DAC1: str = "dac1"
@@ -46,8 +51,11 @@ UNCODED_RECIPIENTS: dict[str, int] = {
     "Mekong Delta": 752,
 }
 
-START_YEAR: int = FINANCING_TIME["start"]
-END_YEAR: int = FINANCING_TIME["end"]
+# The years each table covers, those of the view built on it. DAC1 can be a year ahead.
+TABLE_YEARS: dict[str, dict[str, int]] = {
+    DAC1: FINANCING_TIME,
+    DAC2A: RECIPIENTS_TIME,
+}
 # DAC2A holds about 170,000 rows a year, so it is read a few years at a time.
 DAC2A_YEARS_PER_REQUEST: int = 5
 # Rows of an earlier bulk file read at a time. DAC2A's CSV is 1.8 GB.
@@ -129,25 +137,27 @@ def to_bulk_layout(
     return bulk
 
 
-def read_absent_donors(path: Path, api_donors: set[int]) -> pd.DataFrame:
+def read_absent_donors(path: Path, dataset: str, api_donors: set[int]) -> pd.DataFrame:
     """Read the rows of the donors the API leaves out from an earlier bulk file.
 
     Args:
         path: An earlier Table1_Data.zip or Table2a_Data.zip.
+        dataset: DAC1 or DAC2A, the table the file holds.
         api_donors: The donor codes the API returned for the same table.
 
     Returns:
-        Those donors' rows between START_YEAR and END_YEAR that have a value.
+        Those donors' rows in the table's years (TABLE_YEARS) that have a value.
 
     Raises:
         ValueError: If the donors only the earlier file holds are not exactly
             API_ABSENT_DONORS.
     """
+    years = TABLE_YEARS[dataset]
     with pd.read_csv(path, chunksize=ROWS_PER_CHUNK, low_memory=False) as chunks:
         rows = pd.concat(
             [
                 chunk.loc[
-                    chunk["TIME"].between(START_YEAR, END_YEAR)
+                    chunk["TIME"].between(years["start"], years["end"])
                     & ~chunk["DONOR"].isin(api_donors)
                     & chunk["Value"].notna()
                 ]
@@ -195,25 +205,33 @@ def build_dac2a(api: pd.DataFrame) -> pd.DataFrame:
     return to_bulk_layout(rows, DAC2A_LAYOUT, DAC2A_KEYS)
 
 
+def download_dac1() -> pd.DataFrame:
+    """Download DAC1 from the API."""
+    years = TABLE_YEARS[DAC1]
+    return oda_reader.download_dac1(start_year=years["start"], end_year=years["end"])
+
+
 def download_dac2a() -> pd.DataFrame:
     """Download DAC2A from the API, DAC2A_YEARS_PER_REQUEST years at a time."""
+    start, end = TABLE_YEARS[DAC2A]["start"], TABLE_YEARS[DAC2A]["end"]
     return pd.concat(
         [
             oda_reader.download_dac2a(
                 start_year=first,
-                end_year=min(first + DAC2A_YEARS_PER_REQUEST - 1, END_YEAR),
+                end_year=min(first + DAC2A_YEARS_PER_REQUEST - 1, end),
             )
-            for first in range(START_YEAR, END_YEAR + 1, DAC2A_YEARS_PER_REQUEST)
+            for first in range(start, end + 1, DAC2A_YEARS_PER_REQUEST)
         ],
         ignore_index=True,
     )
 
 
 def check_latest_year(table: pd.DataFrame, dataset: str) -> None:
-    """Raise if the table does not end in END_YEAR."""
+    """Raise if the table does not end in its last year in TABLE_YEARS."""
     latest = int(table["TIME"].max())
-    if latest != END_YEAR:
-        raise ValueError(f"{dataset} ends in {latest}, expected {END_YEAR}")
+    expected = TABLE_YEARS[dataset]["end"]
+    if latest != expected:
+        raise ValueError(f"{dataset} ends in {latest}, expected {expected}")
 
 
 def write_bulk_zip(table: pd.DataFrame, path: Path) -> None:
@@ -247,16 +265,14 @@ def main(argv: Sequence[str] | None = None) -> None:
 
     oda.use_cache_dir()
     tables = {
-        DAC1: build_dac1(
-            oda_reader.download_dac1(start_year=START_YEAR, end_year=END_YEAR)
-        ),
+        DAC1: build_dac1(download_dac1()),
         DAC2A: build_dac2a(download_dac2a()),
     }
     # Both are completed before either is written, as --dir may be the --previous folder.
     for dataset, table in tables.items():
         check_latest_year(table, dataset)
         absent = read_absent_donors(
-            args.previous / FILE_NAMES[dataset], set(table["DONOR"])
+            args.previous / FILE_NAMES[dataset], dataset, set(table["DONOR"])
         )
         tables[dataset] = pd.concat([table, absent], ignore_index=True)
     for dataset, table in tables.items():

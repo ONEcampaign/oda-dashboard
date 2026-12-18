@@ -10,7 +10,7 @@ from src.data.analysis_tools import oda as oda_tools
 from src.data.scripts import build_dac_tables_from_api as build
 from src.data.scripts.register_bulk_files import BULK_FILES
 
-YEAR = build.END_YEAR
+YEAR = build.TABLE_YEARS[build.DAC1]["end"]
 
 
 def _dac1_api(**columns: object) -> pd.DataFrame:
@@ -130,7 +130,7 @@ def test_absent_donors_are_read_from_the_earlier_file(tmp_path: Path) -> None:
     path = _earlier_file(
         tmp_path / "Table1_Data.zip", {4: "France", **build.API_ABSENT_DONORS}
     )
-    rows = build.read_absent_donors(path, {4})
+    rows = build.read_absent_donors(path, build.DAC1, {4})
     assert set(rows["DONOR"]) == build.API_ABSENT_DONORS.keys()
 
 
@@ -140,4 +140,36 @@ def test_an_unexpected_absent_donor_raises(tmp_path: Path) -> None:
         tmp_path / "Table1_Data.zip", {5: "Germany", **build.API_ABSENT_DONORS}
     )
     with pytest.raises(ValueError, match="leaves out"):
-        build.read_absent_donors(path, {4})
+        build.read_absent_donors(path, build.DAC1, {4})
+
+
+def test_dac1_can_be_a_year_ahead_of_dac2a(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Each table is downloaded and checked against its own last year."""
+    ahead = build.TABLE_YEARS[build.DAC1] | {"end": YEAR + 1}
+    monkeypatch.setitem(build.TABLE_YEARS, build.DAC1, ahead)
+    monkeypatch.setattr(build.oda, "use_cache_dir", lambda: None)
+    monkeypatch.setattr(
+        oda_reader,
+        "download_dac1",
+        lambda start_year, end_year: _dac1_api(year=end_year),
+    )
+    monkeypatch.setattr(
+        oda_reader,
+        "download_dac2a",
+        lambda start_year, end_year: _dac2a_api(year=end_year),
+    )
+    russia = {"donor_code": 87, "donor_name": "Russia", "year": 2020}
+    build.write_bulk_zip(
+        build.build_dac1(_dac1_api(**russia)), tmp_path / "Table1_Data.zip"
+    )
+    build.write_bulk_zip(
+        build.build_dac2a(_dac2a_api(**russia)), tmp_path / "Table2a_Data.zip"
+    )
+
+    out = tmp_path / "out"
+    build.main(["--previous", str(tmp_path), "--dir", str(out)])
+
+    assert pd.read_csv(out / "Table1_Data.zip")["TIME"].max() == YEAR + 1
+    assert pd.read_csv(out / "Table2a_Data.zip")["TIME"].max() == YEAR
