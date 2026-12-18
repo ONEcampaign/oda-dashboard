@@ -102,6 +102,8 @@ KEY_NUMBER_KEYS: frozenset[str] = frozenset(
         "other_oda_change_verb",
         "total_oda_change_since_pre_covid_abs",
         "total_oda_change_since_pre_covid_noun",
+        # run_all.py
+        "last_data_update",
     }
 )
 

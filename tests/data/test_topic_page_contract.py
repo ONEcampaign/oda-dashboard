@@ -10,10 +10,13 @@ change here must go with the matching change in the CMS.
 import csv
 import json
 import re
+from datetime import date
+from pathlib import Path
 
 import pytest
 
 from src.data.config import DAC_COUNTRIES_NAME, PATHS
+from src.data.topic_page import run_all
 from src.data.topic_page.common import (
     AFRICA_CHART_START_YEAR,
     KEY_NUMBER_KEYS,
@@ -185,9 +188,15 @@ GRANULAR_KEYS: list[str] = [
 ]
 # Fixed reference years, not tied to a release.
 REFERENCE_YEAR_KEYS: list[str] = ["pre_invasion_year", "pre_covid_year"]
-TEXT_KEYS: list[str] = (
-    AGGREGATE_KEYS + RECIPIENT_KEYS + GRANULAR_KEYS + REFERENCE_YEAR_KEYS
-)
+# The header's "Data Updated" date, in the yyyy-MM-dd form the site formats.
+DATE_KEY: str = "last_data_update"
+TEXT_KEYS: list[str] = [
+    *AGGREGATE_KEYS,
+    *RECIPIENT_KEYS,
+    *GRANULAR_KEYS,
+    *REFERENCE_YEAR_KEYS,
+    DATE_KEY,
+]
 # Read as {{oda_topic.aid_to_incomes.<group>.share}}, with spaces in group names as "_".
 INCOME_GROUP_KEYS: list[str] = [
     "Low income",
@@ -281,6 +290,32 @@ def test_writers_declare_exactly_the_keys_the_text_reads() -> None:
 def test_total_oda_change_format() -> None:
     """total_oda_change is a signed percentage with no space before the sign."""
     assert SIGNED_PERCENT.fullmatch(_key_numbers()["total_oda_change"])
+
+
+def test_last_data_update_is_an_iso_date() -> None:
+    """The site formats a yyyy-MM-dd date and shows any other text as written."""
+    value = _key_numbers()[DATE_KEY]
+    assert date.fromisoformat(value).isoformat() == value
+
+
+@pytest.mark.parametrize(("figure", "dated"), [("1", False), ("2", True)])
+def test_run_all_dates_the_outputs_only_when_one_changes(
+    figure: str, dated: bool, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A run that gives the same figures keeps the earlier last_data_update."""
+    earlier = "2020-01-01"
+    (tmp_path / KEY_NUMBERS_FILE).write_text(json.dumps({DATE_KEY: earlier}, indent=4))
+    chart = tmp_path / "chart.csv"
+    chart.write_text("1")
+    monkeypatch.setattr(PATHS, "TOPIC_PAGE", tmp_path)
+    monkeypatch.setattr(run_all.total_oda_gni, "main", lambda: None)
+    monkeypatch.setattr(run_all.total_excl_donor, "main", lambda: None)
+    monkeypatch.setattr(run_all.overview, "main", lambda: chart.write_text(figure))
+
+    run_all.main()
+
+    numbers = json.loads((tmp_path / KEY_NUMBERS_FILE).read_text())
+    assert (numbers[DATE_KEY] != earlier) == dated
 
 
 @pytest.mark.parametrize("filename", sorted(YEAR_RANGES))

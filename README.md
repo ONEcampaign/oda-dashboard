@@ -31,4 +31,4 @@ The sectors view is too large for Observable, so CI publishes it to GCS. `cdn_fi
 
 A day or more after the first versioned deploy, delete the unversioned partitions with `gsutil -m rm -r 'gs://data-apps-one-data/sources/sectors_view/donor_slug=*'`.
 
-The `topic_page` outputs are not built in CI. Regenerate them with `PYTHONPATH=. uv run python -m src.data.topic_page.run_all`. The ODA article on data.one.org reads them from `main` through CMS data sources: `tests/data/test_topic_page_contract.py` lists the files, columns and key numbers it depends on, so a rename there needs the matching change in the CMS.
+The `topic_page` outputs are not built in CI. Regenerate them with `PYTHONPATH=. uv run python -m src.data.topic_page.run_all`, which also sets `last_data_update`, the article's "Data Updated" date, when an output changes. The ODA article on data.one.org reads them from `main` through CMS data sources: `tests/data/test_topic_page_contract.py` lists the files, columns and key numbers it depends on, so a rename there needs the matching change in the CMS.
