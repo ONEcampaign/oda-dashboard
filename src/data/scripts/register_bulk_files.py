@@ -1,10 +1,11 @@
 """Register the OECD bulk files in the oda_reader cache without downloading anything.
 
 The OECD file server puts a Cloudflare browser challenge in front of its bulk files
-(ONEcampaign/oda_reader#50), which blocks oda_reader's own downloads. This script takes the
-four files as downloaded in a browser and registers each with its source URL and a version
-string. Registration makes no network call, and later ``oda_reader.scan(..., offline=True)``
-calls resolve to the registered copy.
+(ONEcampaign/oda_reader#50). An online oda_reader read that is refused there takes the file
+from a mirror instead. The pipeline reads offline, so it uses only the files registered here.
+This script takes the four files as downloaded in a browser and registers each with its
+source URL and a version string. Registration makes no network call, and later
+``oda_reader.scan(..., offline=True)`` calls resolve to the registered copy.
 
 Usage:
     PYTHONPATH=. uv run python src/data/scripts/register_bulk_files.py \
