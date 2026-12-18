@@ -1,0 +1,70 @@
+name: Check OECD bulk files
+
+# CI builds from hand-uploaded copies on the oecd-bulk-data release (see deploy.yml), so
+# nothing else notices when the OECD publishes newer files. This opens, or refreshes, one
+# issue when any copy is out of date, and fails the run when the OECD API cannot answer.
+on:
+  schedule:
+    - cron: '0 7 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: bulk-freshness
+  cancel-in-progress: false
+
+env:
+  ISSUE_TITLE: OECD bulk files on the oecd-bulk-data release are out of date
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: "uv.lock"
+
+      - name: Install Python dependencies
+        run: uv sync --locked
+
+      - name: Read release asset versions
+        id: bulk
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          versions=$(gh release view oecd-bulk-data --json assets --jq '[.assets[] | {(.name): .updatedAt}] | add')
+          echo "versions=$versions" >> "$GITHUB_OUTPUT"
+
+      - name: Compare with the OECD
+        env:
+          PYTHONPATH: ${{ github.workspace }}
+          BULK_VERSIONS: ${{ steps.bulk.outputs.versions }}
+        run: uv run python src/data/scripts/check_bulk_freshness.py --versions "$BULK_VERSIONS" --report bulk_freshness.md
+
+      - name: Open or refresh the issue
+        if: hashFiles('bulk_freshness.md') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          existing=$(gh issue list --state open --search "\"$ISSUE_TITLE\" in:title" --json number,title \
+            --jq '[.[] | select(.title == env.ISSUE_TITLE)][0].number // empty')
+          if [ -n "$existing" ]; then
+            gh issue edit "$existing" --body-file bulk_freshness.md
+          else
+            gh issue create --title "$ISSUE_TITLE" --body-file bulk_freshness.md
+          fi
