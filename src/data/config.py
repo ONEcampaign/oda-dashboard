@@ -144,10 +144,11 @@ LABEL_COLUMNS: tuple[str, ...] = (
 # ---------------------------------------------------------------------------------------
 
 FINANCING_TIME: dict[str, int] = {"start": 1990, "end": 2025, "base": 2025}
-# The latest DAC1 year, which holds preliminary data only. Some donors have no deflator for it
-# yet (see PRELIMINARY_BASE_YEAR_FALLBACK_DONORS).
+# The latest DAC1 year, which the OECD can still revise. Some donors have no deflator for it yet
+# (see PRELIMINARY_BASE_YEAR_FALLBACK_DONORS).
 DAC1_PRELIMINARY_YEAR: int = FINANCING_TIME["end"]
-BASE_TIME: dict[str, int] = {"start": 1990, "end": 2024, "base": 2024}
+# DAC2A, which the OECD can publish before the CRS that the gender and sectors views read.
+RECIPIENTS_TIME: dict[str, int] = {"start": 1990, "end": 2025, "base": 2025}
 # Imputed multilateral spends each contribution in the proportions of the organisation's
 # spending over three years (t-2 to t). The MultiSystem data starts in 2011, so 2013 is the
 # first year with a full window. See
@@ -162,8 +163,8 @@ SECTORS_TIME: dict[str, int] = {
 MARKERS_START_YEAR: int = 2010
 GENDER_TIME: dict[str, int] = {
     "start": MARKERS_START_YEAR,
-    "end": BASE_TIME["end"],
-    "base": BASE_TIME["base"],
+    "end": 2024,
+    "base": 2024,
 }
 
 # The DAC switched its headline ODA measure from net flows to grant equivalents in 2018, so
@@ -364,16 +365,13 @@ CONSTANT_PRICE_FALLBACK_DONORS: dict[int, str] = {
 # Donors that have a deflator of their own, but not yet for DAC1_PRELIMINARY_YEAR, so constant
 # prices based on that year use the DAC total's deflator. Allowed only at that base year.
 PRELIMINARY_BASE_YEAR_FALLBACK_DONORS: dict[int, str] = {
-    30: "Cyprus",
-    566: "Saudi Arabia",
-    613: "Kazakhstan",
     764: "Thailand",
 }
 
 # The EU27 + institutions bloc needs EU members' contributions to the institutions to avoid
-# counting them twice. Preliminary DAC1 data for the latest year do not yet carry them, so
-# the financing view shows the bloc only up to this year.
-EU27_EUI_LAST_YEAR: int = 2024
+# counting them twice. Preliminary DAC1 data, released each spring, do not carry them, so
+# the financing view shows the bloc only up to the last year with final data.
+EU27_EUI_LAST_YEAR: int = 2025
 
 # Channels through which EU member states' core contributions reach the EU institutions.
 # Members' imputed multilateral on these channels is excluded from the EU27 + institutions

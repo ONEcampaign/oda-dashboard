@@ -7,7 +7,6 @@ the group lists here would let them drift from what the pipeline builds.
 from dataclasses import dataclass
 
 from src.data.config import (
-    BASE_TIME,
     CRS_RECIPIENTS_ORDER,
     CURRENCIES,
     DONOR_GROUPS,
@@ -15,6 +14,7 @@ from src.data.config import (
     FINANCING_TIME,
     GENDER_TIME,
     RECIPIENTS_ORDER,
+    RECIPIENTS_TIME,
     SECTORS_TIME,
 )
 
@@ -188,7 +188,7 @@ VIEWS: dict[str, ViewSpec] = {
             "recipients_view",
             keys=_RECIPIENT_KEYS,
             share_columns=("pct_total_donor", "pct_total_recipient"),
-            time=BASE_TIME,
+            time=RECIPIENTS_TIME,
         ),
         _make_spec(
             "gender_view",

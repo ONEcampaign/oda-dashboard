@@ -15,10 +15,12 @@ import pytest
 
 from src.data.config import DAC_COUNTRIES_NAME, PATHS
 from src.data.topic_page.common import (
+    AFRICA_CHART_START_YEAR,
     KEY_NUMBER_KEYS,
     KEY_NUMBERS_FILE,
     LATEST_YEAR_AGG,
     LATEST_YEAR_DETAIL,
+    LATEST_YEAR_RECIPIENTS,
     LONG_START_YEAR,
     MINI_CHART_START_YEAR,
     ODA_COVID_START_YEAR,
@@ -148,8 +150,9 @@ SECTOR_TOTALS_COLUMNS: list[str] = [
 ]
 
 # Keys the article's text reads, by the release their figures come from. Aggregates (DAC1,
-# March-April) run to LATEST_YEAR_AGG; granular data (CRS, December) to LATEST_YEAR_DETAIL.
-# Text quoting a figure names its year with the matching token, {{oda_topic.latest_year}} or
+# March-April) run to LATEST_YEAR_AGG; recipients (DAC2A) to LATEST_YEAR_RECIPIENTS; granular
+# data (CRS, December) to LATEST_YEAR_DETAIL. Text quoting a figure names its year with the
+# matching token, {{oda_topic.latest_year}}, {{oda_topic.latest_year_recipients}} or
 # {{oda_topic.latest_year_detail}}, never a typed year (#33).
 AGGREGATE_KEYS: list[str] = [
     "latest_year",
@@ -162,10 +165,13 @@ AGGREGATE_KEYS: list[str] = [
     "oda_gni",
     "oda_gni_distance",
 ]
-GRANULAR_KEYS: list[str] = [
-    "latest_year_detail",
+RECIPIENT_KEYS: list[str] = [
+    "latest_year_recipients",
     "aid_to_africa",
     "aid_to_africa_share",
+]
+GRANULAR_KEYS: list[str] = [
+    "latest_year_detail",
     "aid_to_health",
     "aid_to_health_share",
     "aid_to_humanitarian",
@@ -179,7 +185,9 @@ GRANULAR_KEYS: list[str] = [
 ]
 # Fixed reference years, not tied to a release.
 REFERENCE_YEAR_KEYS: list[str] = ["pre_invasion_year", "pre_covid_year"]
-TEXT_KEYS: list[str] = AGGREGATE_KEYS + GRANULAR_KEYS + REFERENCE_YEAR_KEYS
+TEXT_KEYS: list[str] = (
+    AGGREGATE_KEYS + RECIPIENT_KEYS + GRANULAR_KEYS + REFERENCE_YEAR_KEYS
+)
 # Read as {{oda_topic.aid_to_incomes.<group>.share}}, with spaces in group names as "_".
 INCOME_GROUP_KEYS: list[str] = [
     "Low income",
@@ -195,8 +203,12 @@ SIGNED_PERCENT = re.compile(r"-?\d+\.\d%")
 
 # File -> (its year column, first year, last year). Every year in between is present.
 YEAR_RANGES: dict[str, tuple[str, int, int]] = {
-    "aid_to_income_latest.csv": ("Year", LATEST_YEAR_DETAIL, LATEST_YEAR_DETAIL),
-    "aid_to_africa_ts.csv": ("Year", MINI_CHART_START_YEAR, LATEST_YEAR_DETAIL),
+    "aid_to_income_latest.csv": (
+        "Year",
+        LATEST_YEAR_RECIPIENTS,
+        LATEST_YEAR_RECIPIENTS,
+    ),
+    "aid_to_africa_ts.csv": ("Year", AFRICA_CHART_START_YEAR, LATEST_YEAR_RECIPIENTS),
     "aid_to_health_ts.csv": ("Year", MINI_CHART_START_YEAR, LATEST_YEAR_DETAIL),
     "aid_to_humanitarian_ts.csv": ("Year", MINI_CHART_START_YEAR, LATEST_YEAR_DETAIL),
     "oda_gni_ts.csv": ("year", LONG_START_YEAR, LATEST_YEAR_AGG),
@@ -205,8 +217,8 @@ YEAR_RANGES: dict[str, tuple[str, int, int]] = {
     "key_sector_shares.csv": ("Year", SECTORS_START_YEAR, LATEST_YEAR_DETAIL),
     "sector_totals.csv": ("year", SECTORS_START_YEAR, LATEST_YEAR_DETAIL),
     "aid_to_ukraine_comparison.csv": ("year", PRE_INVASION_YEAR, LATEST_YEAR_DETAIL),
-    "aid_to_regions_ts.csv": ("year", LONG_START_YEAR, LATEST_YEAR_DETAIL),
-    "aid_to_income_ts.csv": ("year", LONG_START_YEAR, LATEST_YEAR_DETAIL),
+    "aid_to_regions_ts.csv": ("year", LONG_START_YEAR, LATEST_YEAR_RECIPIENTS),
+    "aid_to_income_ts.csv": ("year", LONG_START_YEAR, LATEST_YEAR_RECIPIENTS),
 }
 # Single-row cards whose first line names the year of their figure.
 CARD_YEARS: dict[str, int] = {
@@ -288,7 +300,8 @@ def test_card_names_its_year(filename: str) -> None:
 
 
 def test_release_years_match_the_pipeline() -> None:
-    """latest_year and latest_year_detail name the years the figures come from."""
+    """The latest_year keys name the years the figures come from."""
     numbers = _key_numbers()
     assert numbers["latest_year"] == str(LATEST_YEAR_AGG)
+    assert numbers["latest_year_recipients"] == str(LATEST_YEAR_RECIPIENTS)
     assert numbers["latest_year_detail"] == str(LATEST_YEAR_DETAIL)

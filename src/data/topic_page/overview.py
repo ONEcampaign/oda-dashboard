@@ -23,11 +23,13 @@ from src.data.config import (
     logger,
 )
 from src.data.topic_page.common import (
+    AFRICA_CHART_START_YEAR,
     BILLION,
     CONSTANT_YEAR,
     KEY_NUMBERS_FILE,
     LATEST_YEAR_AGG,
     LATEST_YEAR_DETAIL,
+    LATEST_YEAR_RECIPIENTS,
     LONG_START_YEAR,
     MINI_CHART_START_YEAR,
     SECTORS_START_YEAR,
@@ -146,6 +148,7 @@ def total_aid_key_number(dac: pd.DataFrame) -> None:
             "total_oda_change_noun": change["noun"],
             "latest_year": str(year),
             "previous_year": str(year - 1),
+            "latest_year_recipients": str(LATEST_YEAR_RECIPIENTS),
             "latest_year_detail": str(LATEST_YEAR_DETAIL),
         }
     )
@@ -255,7 +258,7 @@ def aid_to_africa_ts(provenance: ProvenanceLog) -> None:
     """Write aid_to_africa_ts.csv and the aid to Africa key numbers.
 
     Amounts are constant USD of CONSTANT_YEAR. The share of total ODA is computed in current
-    USD, as the recipients view computes its shares. The file starts in MINI_CHART_START_YEAR;
+    USD, as the recipients view computes its shares. The file starts in AFRICA_CHART_START_YEAR;
     the year before it is read so its first annual change has a previous year.
 
     Args:
@@ -266,7 +269,7 @@ def aid_to_africa_ts(provenance: ProvenanceLog) -> None:
             AFRICA_CODE: "Africa",
             DEVELOPING_COUNTRIES_CODE: DEVELOPING_COUNTRIES,
         },
-        years=range(MINI_CHART_START_YEAR - 1, LATEST_YEAR_DETAIL + 1),
+        years=range(AFRICA_CHART_START_YEAR - 1, LATEST_YEAR_RECIPIENTS + 1),
         base_year=CONSTANT_YEAR,
         provenance=provenance,
     ).pivot(index="year", columns="recipient", values=["current", "constant"])
@@ -297,7 +300,7 @@ def aid_to_africa_ts(provenance: ProvenanceLog) -> None:
         )
     )
     _save_quoted_shares(
-        data.loc[data["Year"] >= MINI_CHART_START_YEAR],
+        data.loc[data["Year"] >= AFRICA_CHART_START_YEAR],
         "Share of total ODA",
         "aid_to_africa_ts.csv",
     )
@@ -321,7 +324,7 @@ def aid_to_incomes_latest(provenance: ProvenanceLog) -> None:
     """
     totals = dac_to_recipients(
         recipients=INCOME_GROUPS,
-        years=range(LATEST_YEAR_DETAIL, LATEST_YEAR_DETAIL + 1),
+        years=range(LATEST_YEAR_RECIPIENTS, LATEST_YEAR_RECIPIENTS + 1),
         base_year=CONSTANT_YEAR,
         provenance=provenance,
     )
@@ -389,7 +392,7 @@ def aid_to_regions_ts(provenance: ProvenanceLog) -> None:
     data = (
         recipients_by_donor(
             recipients=REGIONS,
-            years=range(LONG_START_YEAR, LATEST_YEAR_DETAIL + 1),
+            years=range(LONG_START_YEAR, LATEST_YEAR_RECIPIENTS + 1),
             base_year=CONSTANT_YEAR,
             provenance=provenance,
         )
@@ -421,7 +424,7 @@ def aid_to_incomes_ts(provenance: ProvenanceLog) -> None:
     data = (
         recipients_by_donor(
             recipients=groups,
-            years=range(LONG_START_YEAR, LATEST_YEAR_DETAIL + 1),
+            years=range(LONG_START_YEAR, LATEST_YEAR_RECIPIENTS + 1),
             base_year=CONSTANT_YEAR,
             provenance=provenance,
         )
