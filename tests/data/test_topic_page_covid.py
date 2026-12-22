@@ -115,28 +115,82 @@ def test_contributions_take_a_three_year_share_or_the_parent_funds() -> None:
     assert sorted(result["value"]) == pytest.approx([2.0, 10.0])
 
 
-def test_bilateral_covid_counts_the_control_purpose_once(
+def test_marked_covax_money_counts_in_full_and_once(tmp_path: Path) -> None:
+    """A tag or a COVAX title marks a core contribution; the rest is left to be shared."""
+    gavi, us = covid.COVAX_CHANNELS[0], 302
+    base = _crs_row(donor_code=us, bi_multi=2, purpose_code=99810) | {
+        "channel_code": gavi,
+        "project_title": "Core support",
+        "short_description": None,
+        "long_description": None,
+    }
+    rows = [
+        base,
+        base | {"keywords": covid.COVID_KEYWORD, "usd_disbursement": 40.0},
+        base | {"project_title": "Gavi COVAX AMC", "usd_disbursement": 5.0},
+        base | {"channel_code": covid.GLOBAL_FUND_CHANNEL, "project_title": "COVAX"},
+        base | {"bi_multi": 1, "project_title": "COVAX"},
+    ]
+    path = tmp_path / "crs.parquet"
+    pd.DataFrame(rows).to_parquet(path)
+    marked = covid.covax_contributions(str(path))
+    assert marked["covax"].tolist() == [45.0]
+
+    core = pd.DataFrame(
+        {
+            "donor_code": us,
+            "channel_code": [gavi, ADB],
+            "year": 2021,
+            "value": [55.0, 7],
+        }
+    )
+    covax, rest = covid.split_covax(core, marked)
+    assert covax["value"].tolist() == [45.0]
+    assert rest.set_index("channel_code")["value"].to_dict() == {gavi: 10.0, ADB: 7.0}
+    with pytest.raises(ValueError, match="exceeds"):
+        covid.split_covax(core.assign(value=1.0), marked)
+
+
+def test_bilateral_covid_counts_control_once_and_leaves_out_ukraine(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A tagged COVID-19 control row is in both indicators and must count once."""
+    """A tagged COVID-19 control row is in both indicators; Ukraine has its own category."""
+    malawi = 255
     rows = {
-        covid.BILATERAL_ODA: {covid.COVID_PURPOSE: 5.0, 12262: 100.0},
-        covid.TAGGED_ODA: {covid.COVID_PURPOSE: 4.0, 12262: 3.0, 11220: 50.0},
+        covid.BILATERAL_ODA: [
+            (malawi, covid.COVID_PURPOSE, 5.0),
+            (malawi, 12262, 100.0),
+            (covid.UKRAINE_CODE, covid.COVID_PURPOSE, 70.0),
+        ],
+        covid.TAGGED_ODA: [
+            (malawi, covid.COVID_PURPOSE, 4.0),
+            (malawi, 12262, 3.0),
+            (malawi, 11220, 50.0),
+            (covid.UKRAINE_CODE, 12262, 60.0),
+        ],
     }
 
     def fake_query(_ctx: object, indicator: str, **_kwargs: object) -> pd.DataFrame:
-        values = rows[indicator]
-        return pd.DataFrame(
-            {
-                "donor_code": 4,
-                "year": 2021,
-                "purpose_code": list(values),
-                "value": list(values.values()),
-            }
+        columns = ["recipient_code", "purpose_code", "value"]
+        return pd.DataFrame(rows[indicator], columns=columns).assign(
+            donor_code=4, year=2021
         )
 
     monkeypatch.setattr(covid, "run_query", fake_query)
+    monkeypatch.setattr(covid, "check_every_member_year", lambda *_: None)
     assert covid.bilateral_covid(None, ProvenanceLog())["value"].sum() == 8.0
+
+
+def test_source_without_every_member_year_raises() -> None:
+    """A release from before LATEST_YEAR_DETAIL is complete must not publish."""
+    full = pd.DataFrame(
+        [(code, year) for code in DAC_COUNTRIES for year in covid.YEARS],
+        columns=["donor_code", "year"],
+    )
+    covid.check_every_member_year(full, "MultiSystem")
+    partial = full[(full["year"] < LATEST_YEAR_DETAIL) | (full["donor_code"] < 20)]
+    with pytest.raises(ValueError, match=f"Japan {LATEST_YEAR_DETAIL}"):
+        covid.check_every_member_year(partial, "MultiSystem")
 
 
 def test_every_member_has_covid_oda_to_the_latest_detailed_year() -> None:
