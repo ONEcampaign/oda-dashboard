@@ -1,53 +1,104 @@
-"""The topic page's COVID-19 series must stay what the static input says, whatever oda-data does."""
+"""COVID-19 ODA to health: what counts, and how multilateral spending is shared out."""
+
+from pathlib import Path
 
 import pandas as pd
 import pytest
 
-from src.data.config import DAC_COUNTRIES_NAME, PATHS
-from src.data.topic_page.covid import covid_bi_multi_dac
+from src.data.analysis_tools.oda import ProvenanceLog
+from src.data.config import DAC_COUNTRIES, PATHS
+from src.data.topic_page import covid
+from src.data.topic_page.common import LATEST_YEAR_DETAIL
 
-# DAC countries' COVID-19 ODA per year, USD millions, as published before oda-data 3.
-DAC_COVID_ODA: dict[int, float] = {
-    2020: 7_215.06,
-    2021: 13_355.94,
-    2022: 16_774.40,
-    2023: 7_295.37,
-    2024: 4_940.40,
-}
+GLOBAL_FUND: int = 1312
+GLOBAL_FUND_CHANNEL: int = 47045
+UNTAGGED: str = "#Digitalisation"
 
 
-@pytest.fixture(scope="module")
-def covid() -> pd.DataFrame:
-    return covid_bi_multi_dac()
+def _crs_row(**changes: object) -> dict[str, object]:
+    """One Global Fund disbursement of 10 to malaria control, with no COVID-19 tag."""
+    return {
+        "donor_code": GLOBAL_FUND,
+        "agency_code": 1,
+        "year": 2021,
+        "category": 10,
+        "bi_multi": 4,
+        "purpose_code": 12262,
+        "keywords": None,
+        "usd_disbursement": 10.0,
+    } | changes
 
 
-def test_dac_covid_sums_are_unchanged(covid):
-    dac = covid.loc[covid["donor_name"] == DAC_COUNTRIES_NAME].set_index("year")
-    assert dac["value"].to_dict() == pytest.approx(DAC_COVID_ODA, abs=0.005)
+def test_channel_spending_counts_covid_health_once(tmp_path: Path) -> None:
+    """Tagged or COVID-19 control rows count, in health only; core contributions do not."""
+    tag = f"{UNTAGGED};{covid.COVID_KEYWORD}"
+    rows = [
+        _crs_row(),
+        _crs_row(keywords=UNTAGGED),
+        _crs_row(keywords=tag),
+        _crs_row(purpose_code=covid.COVID_PURPOSE),
+        _crs_row(purpose_code=covid.COVID_PURPOSE, keywords=tag),
+        _crs_row(purpose_code=11220, keywords=tag),
+        _crs_row(bi_multi=2, keywords=tag),
+        _crs_row(category=30, keywords=tag),
+        _crs_row(donor_code=302, keywords=tag),
+    ]
+    path = tmp_path / "crs.parquet"
+    pd.DataFrame(rows).to_parquet(path)
+    result = covid.channel_spending(str(path), range(2021, 2022))
+    assert result.to_dict("records") == [
+        {
+            "channel_code": GLOBAL_FUND_CHANNEL,
+            "year": 2021,
+            "total": 60.0,
+            "covid": 30.0,
+        }
+    ]
 
 
-def test_every_donor_in_the_input_is_a_dac_member(covid):
-    unmatched = covid.loc[covid["donor_code"].isna(), "donor_name"].unique()
-    assert list(unmatched) == []
+def test_covid_shares_cover_three_years_to_the_contribution() -> None:
+    spending = pd.DataFrame(
+        {
+            "channel_code": [1, 1, 1, 1, 2],
+            "year": [2019, 2020, 2021, 2022, 2021],
+            "total": [100.0, 100.0, 100.0, 200.0, 0.0],
+            "covid": [90.0, 0.0, 60.0, 40.0, 0.0],
+        }
+    )
+    shares = covid.covid_shares(spending, range(2021, 2023))
+    assert shares.set_index(["channel_code", "year"])["share"].to_dict() == {
+        (1, 2021): pytest.approx(150 / 300),
+        (1, 2022): pytest.approx(100 / 400),
+    }
 
 
-def test_oda_covid_csv_publishes_the_series(covid):
-    """Every input row in the file's years reaches oda_covid.csv with its value.
+def test_bilateral_covid_counts_the_control_purpose_once(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A tagged COVID-19 control row is in both indicators and must count once."""
+    rows = {
+        covid.BILATERAL_ODA: {covid.COVID_PURPOSE: 5.0, 12262: 100.0},
+        covid.TAGGED_ODA: {covid.COVID_PURPOSE: 4.0, 12262: 3.0, 11220: 50.0},
+    }
 
-    Donor-years before the series starts publish 0. Later ones the series leaves out (members
-    that never reported it, years after it ends) publish empty.
-    """
+    def fake_query(_ctx: object, indicator: str, **_kwargs: object) -> pd.DataFrame:
+        values = rows[indicator]
+        return pd.DataFrame(
+            {
+                "donor_code": 4,
+                "year": 2021,
+                "purpose_code": list(values),
+                "value": list(values.values()),
+            }
+        )
+
+    monkeypatch.setattr(covid, "run_query", fake_query)
+    assert covid.bilateral_covid(None, ProvenanceLog())["value"].sum() == 8.0
+
+
+def test_every_member_has_covid_oda_to_the_latest_detailed_year() -> None:
+    """A gap in the chart would read as no COVID-19 ODA."""
     published = pd.read_csv(PATHS.TOPIC_PAGE / "oda_covid.csv")
-    expected = covid.rename(columns={"donor_name": "Donor", "year": "Year"})[
-        ["Donor", "Year", "value"]
-    ].loc[lambda d: d["Year"].between(published["Year"].min(), published["Year"].max())]
-    merged = published.merge(
-        expected, on=["Donor", "Year"], how="outer", indicator=True
-    )
-
-    assert (merged["_merge"] != "right_only").all()
-    before = merged["Year"] < covid["year"].min()
-    assert (merged.loc[before, "COVID ODA"] == 0).all()
-    assert merged.loc[~before, "COVID ODA"].to_numpy() == pytest.approx(
-        merged.loc[~before, "value"].to_numpy(), abs=1e-9, nan_ok=True
-    )
+    detailed = published[published["Year"] <= LATEST_YEAR_DETAIL]
+    assert set(DAC_COUNTRIES.values()) <= set(detailed["Donor"])
+    assert detailed["COVID ODA"].notna().all()
