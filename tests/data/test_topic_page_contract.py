@@ -340,3 +340,13 @@ def test_release_years_match_the_pipeline() -> None:
     assert numbers["latest_year"] == str(LATEST_YEAR_AGG)
     assert numbers["latest_year_recipients"] == str(LATEST_YEAR_RECIPIENTS)
     assert numbers["latest_year_detail"] == str(LATEST_YEAR_DETAIL)
+
+
+def test_only_years_without_ukraine_data_are_preliminary() -> None:
+    """The latest Total ODA year is preliminary only until the CRS reaches it."""
+    _, rows = _read("oda_covid.csv")
+    assert rows
+    for row in rows:
+        preliminary = int(row["Year"]) > LATEST_YEAR_DETAIL
+        assert bool(row["Preliminary"]) == preliminary, row
+        assert bool(row["Other ODA"]) != preliminary, row

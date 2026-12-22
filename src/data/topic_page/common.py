@@ -37,7 +37,7 @@ SECTORS_START_YEAR: int = IMPUTED_MULTILATERAL_START_YEAR
 # groups); and the CRS and MultiSystem (sectors and Ukraine), which the OECD can publish last.
 LATEST_YEAR_AGG: int = 2025
 LATEST_YEAR_RECIPIENTS: int = 2025
-LATEST_YEAR_DETAIL: int = 2024
+LATEST_YEAR_DETAIL: int = 2025
 # Every constant price on the topic page is in USD of the latest aggregate year.
 CONSTANT_YEAR: int = LATEST_YEAR_AGG
 
