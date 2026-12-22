@@ -114,8 +114,14 @@ CURRENCIES: list[str] = ["USD", "EUR", "GBP", "CAD"]
 # view behind.
 ALL_BILATERAL_DONORS: str = "All bilateral donors"
 DAC_COUNTRIES_NAME: str = "DAC countries"
-# The OECD's provider code for the DAC countries total, which has a price index of its own.
 DAC_COUNTRIES_CODE: int = 20001
+G7_COUNTRIES_NAME: str = "G7 countries"
+# The OECD's provider codes for the groups that have a price index of their own. It publishes no
+# EU27 total: its "DAC EU Members" leaves out the EU countries outside the DAC.
+OECD_INDEXED_GROUPS: dict[str, int] = {
+    DAC_COUNTRIES_NAME: DAC_COUNTRIES_CODE,
+    G7_COUNTRIES_NAME: 20003,
+}
 NON_DAC_COUNTRIES_NAME: str = "Non-DAC countries"
 EU27_COUNTRIES_NAME: str = "EU27 countries"
 EU27_EUI_NAME: str = "EU27 & EU Institutions"
@@ -340,8 +346,8 @@ EU_TOTAL: dict[int, str] = EU_COUNTRIES | EU_INSTITUTIONS
 PROVIDERS: dict[int, str] = BILATERAL_DONORS | EU_INSTITUTIONS
 
 # Donor aggregates, each the sum of its members in current USD, built the same way in every
-# view. In constant prices the DAC countries' Total ODA takes the OECD's price index for the DAC;
-# see transformations.with_dac_total_oda_index. "All bilateral donors" is exactly DAC
+# view. In constant prices the Total ODA of OECD_INDEXED_GROUPS takes the OECD's index for the group;
+# see transformations.with_oecd_total_oda_indexes. "All bilateral donors" is exactly DAC
 # countries plus Non-DAC countries. EU Institutions is left out of every group, as in the
 # OECD's headline totals: much of its spending is funded by donors' contributions, which
 # their own totals already include.
@@ -349,7 +355,7 @@ DONOR_GROUPS: dict[str, dict] = {
     ALL_BILATERAL_DONORS: BILATERAL_DONORS,
     DAC_COUNTRIES_NAME: DAC_COUNTRIES,
     NON_DAC_COUNTRIES_NAME: NON_DAC_COUNTRIES,
-    "G7 countries": G7_COUNTRIES,
+    G7_COUNTRIES_NAME: G7_COUNTRIES,
     EU27_COUNTRIES_NAME: EU_COUNTRIES,
 }
 if DAC_COUNTRIES.keys() & NON_DAC_COUNTRIES.keys() or (
@@ -608,7 +614,7 @@ DONORS_ORDER: list[str] = [
     DAC_COUNTRIES_NAME,
     NON_DAC_COUNTRIES_NAME,
     ALL_BILATERAL_DONORS,
-    "G7 countries",
+    G7_COUNTRIES_NAME,
     EU27_COUNTRIES_NAME,
     "EU Institutions",
     EU27_EUI_NAME,

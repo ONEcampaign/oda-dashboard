@@ -42,7 +42,6 @@ from src.data.config import (
     CRS_REGIONS,
     CRS_UNCLASSIFIED_INCOME,
     CRS_UNCLASSIFIED_REGION,
-    DAC_COUNTRIES_CODE,
     DAC_COUNTRIES_NAME,
     DONOR_GROUPS,
     EU27_COUNTRIES_NAME,
@@ -53,6 +52,7 @@ from src.data.config import (
     LDC_LABEL,
     NON_DAC_COUNTRIES_NAME,
     ODA_ELIGIBLE,
+    OECD_INDEXED_GROUPS,
     SAHEL_RECIPIENTS,
     TOTAL_ODA,
     UNALLOCATED_BY_INCOME,
@@ -753,19 +753,19 @@ def build_donor_group_totals(
     }
 
 
-def with_dac_total_oda_index(
+def with_oecd_total_oda_indexes(
     group_totals: dict[str, pd.DataFrame],
     group_cols: list[str],
     *,
     base_year: int,
     provenance: ProvenanceLog | None = None,
 ) -> dict[str, pd.DataFrame]:
-    """Convert the DAC countries' Total ODA with the OECD's factors for the DAC total.
+    """Convert the Total ODA of DAC and G7 countries with the OECD's factors for each group.
 
-    Its real-terms changes then match the OECD's whatever the base year. The sum of members
+    Their real-terms changes then match the OECD's whatever the base year. The sum of members
     converted one by one depends on the base year, because each has its own prices and
-    exchange rates. "All bilateral donors" is that total plus Non-DAC countries. Every other
-    indicator stays the sum of its converted members, as the OECD builds it: the factor
+    exchange rates. "All bilateral donors" is the DAC total plus Non-DAC countries. Every
+    other indicator stays the sum of its converted members, as the OECD builds it: the factor
     reflects the mix of donors in Total ODA, which a single indicator need not share.
 
     Args:
@@ -775,27 +775,39 @@ def with_dac_total_oda_index(
         provenance: Log to record the DAC1 release of the factors in.
 
     Returns:
-        The same groups, with those two groups' Total ODA replaced.
+        The same groups, with the Total ODA of OECD_INDEXED_GROUPS and All bilateral donors
+        replaced.
     """
 
     def is_total_oda(df: pd.DataFrame) -> pd.Series:
         return df["indicator_name"] == TOTAL_ODA
 
-    dac = group_totals[DAC_COUNTRIES_NAME].loc[is_total_oda]
-    usd_current = dac.loc[(dac["currency"] == "USD") & (dac["price"] == "current")]
-    dac = add_currencies_and_prices(
-        usd_current.assign(donor_code=DAC_COUNTRIES_CODE),
-        base_year=base_year,
-        provenance=provenance,
-    ).drop(columns="donor_code")
-    all_bilateral = (
-        pd.concat([dac, group_totals[NON_DAC_COUNTRIES_NAME].loc[is_total_oda]])
+    usd_current = pd.concat(
+        [
+            group_totals[name].loc[is_total_oda].assign(donor_code=code)
+            for name, code in OECD_INDEXED_GROUPS.items()
+        ],
+        ignore_index=True,
+    ).loc[lambda d: (d["currency"] == "USD") & (d["price"] == "current")]
+    indexed = add_currencies_and_prices(
+        usd_current, base_year=base_year, provenance=provenance
+    )
+    replaced = {
+        name: indexed.loc[indexed["donor_code"] == code].drop(columns="donor_code")
+        for name, code in OECD_INDEXED_GROUPS.items()
+    }
+    replaced[ALL_BILATERAL_DONORS] = (
+        pd.concat(
+            [
+                replaced[DAC_COUNTRIES_NAME],
+                group_totals[NON_DAC_COUNTRIES_NAME].loc[is_total_oda],
+            ]
+        )
         .groupby(group_cols, observed=True, dropna=False)["value"]
         .sum()
         .reset_index()
         .assign(donor_name=ALL_BILATERAL_DONORS)
     )
-    replaced = {DAC_COUNTRIES_NAME: dac, ALL_BILATERAL_DONORS: all_bilateral}
     return group_totals | {
         name: pd.concat(
             [group_totals[name].loc[lambda d: ~is_total_oda(d)], total],

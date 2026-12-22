@@ -11,7 +11,7 @@ from src.data.analysis_tools.transformations import (
     drop_empty_series,
     drop_empty_values,
     widen_currency_price,
-    with_dac_total_oda_index,
+    with_oecd_total_oda_indexes,
 )
 from src.data.config import (
     DAC_COUNTRIES,
@@ -19,6 +19,7 @@ from src.data.config import (
     DONOR_GROUPS,
     EU_INSTITUTIONS,
     NON_DAC_COUNTRIES,
+    OECD_INDEXED_GROUPS,
 )
 
 US, SAUDI_ARABIA, EU_INSTITUTIONS_CODE = 302, 566, 918
@@ -44,10 +45,17 @@ def test_all_bilateral_donors_is_dac_plus_non_dac_without_eu_institutions():
     )
 
 
-def test_only_dac_total_oda_takes_the_dac_price_index(monkeypatch: pytest.MonkeyPatch):
+def test_only_total_oda_takes_the_oecd_group_indexes(monkeypatch: pytest.MonkeyPatch):
     germany = 5
-    # Constant USD factors; the DAC total's differs from what its members' would imply.
-    factor = {US: 1.0, germany: 2.0, SAUDI_ARABIA: 3.0, DAC_COUNTRIES_CODE: 1.25}
+    g7_code = OECD_INDEXED_GROUPS["G7 countries"]
+    # Constant USD factors; each group's differs from what its members' would imply.
+    factor = {
+        US: 1.0,
+        germany: 2.0,
+        SAUDI_ARABIA: 3.0,
+        DAC_COUNTRIES_CODE: 1.25,
+        g7_code: 1.5,
+    }
 
     def factors(*, entities, years, **_) -> pd.DataFrame:
         return pd.DataFrame(
@@ -77,7 +85,7 @@ def test_only_dac_total_oda_takes_the_dac_price_index(monkeypatch: pytest.Monkey
         base_year=2021,
     )
     group_cols = ["year", "indicator_name", "currency", "price"]
-    totals = with_dac_total_oda_index(
+    totals = with_oecd_total_oda_indexes(
         build_donor_group_totals(converted, group_cols), group_cols, base_year=2021
     )
 
@@ -93,7 +101,10 @@ def test_only_dac_total_oda_takes_the_dac_price_index(monkeypatch: pytest.Monkey
     assert value("All bilateral donors", "Total ODA", "current") == 31.0
     assert value("All bilateral donors", "Total ODA", "constant") == 30.0 * 1.25 + 3.0
     assert value("All bilateral donors", "Debt relief", "constant") == member_sum + 3.0
-    assert value("G7 countries", "Total ODA", "constant") == member_sum
+    assert value("G7 countries", "Total ODA", "constant") == 30.0 * 1.5
+    assert value("G7 countries", "Debt relief", "constant") == member_sum
+    # Germany is the only EU member here, and the EU27 has no index of its own.
+    assert value("EU27 countries", "Total ODA", "constant") == 20.0 * 2.0
 
 
 def long_frame() -> pd.DataFrame:

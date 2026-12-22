@@ -96,11 +96,12 @@ function App() {
                 country by country.
               </p>
               <p>
-                In constant prices, the Total ODA of DAC countries is converted with the OECD's price index for the DAC
-                as a whole, so its changes over time match the ones the OECD publishes. Each country is converted with
+                In constant prices, the Total ODA of DAC countries and of G7 countries is converted with the OECD's
+                price index for each group, so its changes over time match the ones the OECD publishes. The OECD has no
+                index for the EU27, whose total is the sum of the converted countries. Each country is converted with
                 its own index, and breakdowns such as bilateral and multilateral ODA are sums of the converted countries.
                 In years other than the base year, the countries or the parts of a breakdown can therefore add up to
-                slightly more or less than that total.
+                slightly more or less than the DAC or G7 total.
               </p>
               <p>
                 <strong>All bilateral donors</strong> is DAC countries plus Non-DAC countries. It does not include

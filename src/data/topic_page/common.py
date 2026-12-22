@@ -287,7 +287,7 @@ def with_dac_total(df: pd.DataFrame, group_cols: list[str]) -> pd.DataFrame:
 
     For Total ODA, append it before to_usd_constant: the total then takes the OECD's factor
     for the DAC total, as in the financing view. For anything else, append it after, so it is
-    the sum of its converted members. transformations.with_dac_total_oda_index says why.
+    the sum of its converted members. transformations.with_oecd_total_oda_indexes says why.
 
     Args:
         df: Long frame of individual donors with donor_code and value.
