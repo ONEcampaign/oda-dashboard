@@ -2,7 +2,7 @@
 
 Total ODA is the financing view's (DAC1 headline basis) and in-donor refugee costs its
 "Refugees in donor countries" (DAC1 line 1820, net flows), both converted per member and
-summed for DAC countries. The COVID-19 series is the static input covid.py reads.
+summed for DAC countries. COVID-19 ODA is health spending only, from covid.py.
 
 Also writes aid_to_ukraine_comparison.csv and the article's key numbers on Ukraine and on ODA
 without COVID-19, refugees and Ukraine.
@@ -125,11 +125,11 @@ def check_total_oda_present(wide: pd.DataFrame) -> pd.DataFrame:
 
 
 def add_covid_oda(df: pd.DataFrame, covid: pd.DataFrame) -> pd.DataFrame:
-    """Add the COVID_ODA column from the static series, missing where it holds no figure.
+    """Add the COVID_ODA column from the COVID-19 series, missing where it holds no figure.
 
     COVID-19 ODA is 0 before the series' first year, when there was none. From then on a
-    donor-year the series leaves out (a member that never reported it, or a year after the
-    series ends) stays missing, so the chart shows a gap.
+    donor-year the series leaves out (a year after LATEST_YEAR_DETAIL) stays missing, so the
+    chart shows a gap.
 
     Args:
         df: Frame with donor_name and year.
@@ -190,9 +190,8 @@ def total_oda_excluding_covid_ukraine_idrc(
     """Write oda_covid.csv: Total ODA and its parts per DAC member and year, DAC first.
 
     A year after LATEST_YEAR_DETAIL has no ODA to Ukraine, so its "Other ODA" is preliminary
-    and moves to the Preliminary column. Other ODA takes away COVID-19 ODA only where the
-    static series has it (add_covid_oda), so a missing COVID figure leaves it equal to Total
-    ODA less IDRC and Ukraine.
+    and moves to the Preliminary column. That year has no COVID-19 ODA either, so its figure
+    is Total ODA less IDRC alone.
 
     For DAC countries, Total ODA takes the OECD's factor for the DAC total and the parts taken
     away are sums of converted members. Other ODA is the remainder, so the parts add up to the
@@ -209,7 +208,7 @@ def total_oda_excluding_covid_ukraine_idrc(
     full_data = (
         read_total_and_idrc(ctx, provenance)
         .merge(ukraine, how="left", on=["donor_name", "year"], validate="1:1")
-        .pipe(add_covid_oda, covid_bi_multi_dac())
+        .pipe(add_covid_oda, covid_bi_multi_dac(ctx, provenance))
         .rename(columns={"donor_name": "Donor", "year": "Year"})
     )
 
@@ -222,6 +221,7 @@ def total_oda_excluding_covid_ukraine_idrc(
     )
     full_data = full_data[OUTPUT_COLUMNS].round(
         {
+            COVID_ODA: AMOUNT_DECIMALS,
             TOTAL_ODA: AMOUNT_DECIMALS,
             IDRC: AMOUNT_DECIMALS,
             UKRAINE: AMOUNT_DECIMALS,
