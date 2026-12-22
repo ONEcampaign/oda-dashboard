@@ -194,6 +194,10 @@ def total_oda_excluding_covid_ukraine_idrc(
     static series has it (add_covid_oda), so a missing COVID figure leaves it equal to Total
     ODA less IDRC and Ukraine.
 
+    For DAC countries, Total ODA takes the OECD's factor for the DAC total and the parts taken
+    away are sums of converted members. Other ODA is the remainder, so the parts add up to the
+    published total and Other ODA can differ slightly from the sum of its members'.
+
     Args:
         ctx: From open_context.
         provenance: Log to record every read and the conversion factors in.
