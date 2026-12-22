@@ -82,17 +82,26 @@ def read_total_and_idrc(ctx: oda.Context, provenance: ProvenanceLog) -> pd.DataF
         basis=NET,
         by=["provider", "year", "line"],
     )
-    current = pd.concat(
-        [
-            total.assign(indicator=TOTAL_ODA),
-            idrc.assign(indicator=IDRC),
-        ],
+    keys = ["donor_code", "year", "value"]
+    total = to_usd_constant(
+        with_dac_total(total[keys], ["year"]),
+        base_year=CONSTANT_YEAR,
+        provenance=provenance,
+    )
+    idrc = with_dac_total(
+        to_usd_constant(idrc[keys], base_year=CONSTANT_YEAR, provenance=provenance),
+        ["year"],
+    )
+    constant = pd.concat(
+        [total.assign(indicator=TOTAL_ODA), idrc.assign(indicator=IDRC)],
         ignore_index=True,
-    )[["donor_code", "year", "indicator", "value"]]
-    constant = to_usd_constant(current, base_year=CONSTANT_YEAR, provenance=provenance)
-    constant["donor_name"] = constant["donor_code"].map(DAC_COUNTRIES)
+    )
     wide = (
-        with_dac_total(constant, ["year", "indicator"])
+        constant.assign(
+            donor_name=constant["donor_name"].fillna(
+                constant["donor_code"].map(DAC_COUNTRIES)
+            )
+        )
         .pivot(index=["donor_name", "year"], columns="indicator", values="value")
         .reset_index()
         .rename_axis(None, axis=1)
@@ -184,6 +193,10 @@ def total_oda_excluding_covid_ukraine_idrc(
     and moves to the Preliminary column. Other ODA takes away COVID-19 ODA only where the
     static series has it (add_covid_oda), so a missing COVID figure leaves it equal to Total
     ODA less IDRC and Ukraine.
+
+    For DAC countries, Total ODA takes the OECD's factor for the DAC total and the parts taken
+    away are sums of converted members. Other ODA is the remainder, so the parts add up to the
+    published total and Other ODA can differ slightly from the sum of its members'.
 
     Args:
         ctx: From open_context.

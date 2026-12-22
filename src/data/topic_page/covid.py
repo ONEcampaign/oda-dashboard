@@ -6,12 +6,15 @@ supplies the DAC members' codes, so the series do not depend on the library vers
 
 import pandas as pd
 
-from src.data.config import DAC_COUNTRIES, DAC_COUNTRIES_NAME, PATHS
+from src.data.config import (
+    DAC_COUNTRIES,
+    DAC_COUNTRIES_CODE,
+    DAC_COUNTRIES_NAME,
+    PATHS,
+)
 
 # DAC member name -> code, for the static files, which carry names only.
 DAC_MEMBER_CODES: dict[str, int] = {name: code for code, name in DAC_COUNTRIES.items()}
-# The OECD's provider code for the DAC countries total.
-DAC_COUNTRIES_CODE: int = 20001
 
 
 def covid_bi_multi_dac() -> pd.DataFrame:

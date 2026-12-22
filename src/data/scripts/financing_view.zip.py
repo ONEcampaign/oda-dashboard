@@ -41,6 +41,7 @@ from src.data.analysis_tools.transformations import (
     get_group_total,
     get_member_gni,
     widen_currency_price,
+    with_dac_total_oda_index,
 )
 from src.data.config import (
     CORE_ODA,
@@ -260,8 +261,12 @@ def get_financing_data(ctx: oda.Context, provenance: ProvenanceLog) -> pd.DataFr
         lambda d: (d["currency"] == "USD") & (d["price"] == "current")
     ]
 
-    group_totals = build_donor_group_totals(
-        converted, ["year", "indicator_name", "type", "currency", "price"]
+    group_cols = ["year", "indicator_name", "type", "currency", "price"]
+    group_totals = with_dac_total_oda_index(
+        build_donor_group_totals(converted, group_cols),
+        group_cols,
+        base_year=FINANCING_TIME["base"],
+        provenance=provenance,
     )
     donor_groups = [
         drop_grants_split(

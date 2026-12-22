@@ -40,6 +40,7 @@ from src.data.config import (
     DAC_COUNTRIES_NAME,
     EU27_COUNTRIES_NAME,
     EU27_EUI_NAME,
+    NON_DAC_COUNTRIES_NAME,
     ODA_ELIGIBLE,
     TOTAL_ODA,
 )
@@ -92,7 +93,6 @@ CURRENCY_RATIO_MIN_UNITS: float = 1e8
 # (each of the two values is rounded on its own).
 BASE_YEAR_RELATIVE_TOLERANCE: float = 1e-6
 
-NON_DAC_COUNTRIES_NAME: str = "Non-DAC countries"
 EU_INSTITUTIONS_NAME: str = "EU Institutions"
 BILATERAL_INDICATOR: str = "Bilateral"
 # Financing indicators whose group rows the pipeline drops for years a member lacks the
