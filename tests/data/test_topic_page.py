@@ -3,7 +3,7 @@
 import pandas as pd
 import pytest
 
-from src.data.config import DAC_COUNTRIES_NAME
+from src.data.config import DAC_COUNTRIES_CODE, DAC_COUNTRIES_NAME
 from src.data.topic_page import common
 from src.data.topic_page.common import oda_gni_table, with_dac_total
 
@@ -30,8 +30,10 @@ def _rows(values: dict[int, float], year: int = 2024) -> pd.DataFrame:
 def test_dac_total_sums_only_dac_members():
     df = _rows({AUSTRIA: 1.0, BELGIUM: 2.0, EU_INSTITUTIONS: 10.0, MEXICO: 100.0})
     total = with_dac_total(df, ["year"])
-    dac = total.loc[total["donor_name"] == DAC_COUNTRIES_NAME, "value"]
-    assert dac.tolist() == [3.0]
+    dac = total.loc[total["donor_name"] == DAC_COUNTRIES_NAME]
+    assert dac["value"].tolist() == [3.0]
+    # The code to_usd_constant reads the OECD's price index for the DAC total by.
+    assert dac["donor_code"].tolist() == [DAC_COUNTRIES_CODE]
     assert len(total) == len(df) + 1
 
 

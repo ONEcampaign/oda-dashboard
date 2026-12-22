@@ -2,7 +2,8 @@
 
 The topic page publishes figures the dashboard views also publish, so it reads them the same
 way: DAC1 Total ODA on the headline basis per member, converted per donor with the views'
-factor table, and the DAC countries total summed from its members.
+factor table. The DAC countries total is the sum of its members; its Total ODA is converted with
+the OECD's factor for the DAC total.
 """
 
 import json
@@ -23,6 +24,7 @@ from src.data.analysis_tools.transformations import (
 )
 from src.data.config import (
     DAC_COUNTRIES,
+    DAC_COUNTRIES_CODE,
     DAC_COUNTRIES_NAME,
     IMPUTED_MULTILATERAL_START_YEAR,
     logger,
@@ -257,7 +259,7 @@ def read_total_oda(
 def to_usd_constant(
     df: pd.DataFrame, *, base_year: int, provenance: ProvenanceLog
 ) -> pd.DataFrame:
-    """Convert individual donors' current USD values to constant USD of base_year.
+    """Convert each donor's, or the DAC total's, current USD values to USD of base_year.
 
     Uses the views' per donor-year factors, so the topic page and the views agree.
 
@@ -281,19 +283,25 @@ def to_usd_constant(
 
 
 def with_dac_total(df: pd.DataFrame, group_cols: list[str]) -> pd.DataFrame:
-    """Append the DAC countries total, the sum of its members, as the views build it.
+    """Append the DAC countries total, the sum of its members, under the OECD's code for it.
+
+    For Total ODA, append it before to_usd_constant: the total then takes the OECD's factor
+    for the DAC total, as in the financing view. For anything else, append it after, so it is
+    the sum of its converted members. transformations.with_dac_total_oda_index says why.
 
     Args:
         df: Long frame of individual donors with donor_code and value.
         group_cols: Columns identifying everything except the donor.
 
     Returns:
-        df with the DAC countries rows appended; those have no donor_code.
+        df with the DAC countries rows appended, with DAC_COUNTRIES_CODE as donor_code.
     """
     total = get_group_total(
         df, DAC_COUNTRIES, group_cols=group_cols, group_name=DAC_COUNTRIES_NAME
     )
-    return pd.concat([df, total], ignore_index=True)
+    return pd.concat(
+        [df, total.assign(donor_code=DAC_COUNTRIES_CODE)], ignore_index=True
+    )
 
 
 def oda_gni_table(
@@ -325,18 +333,17 @@ def oda_gni_table(
     current = read_total_oda(
         ctx, years=years, providers=providers, provenance=provenance
     )
-    constant = to_usd_constant(current, base_year=base_year, provenance=provenance)
-    table = (
-        with_dac_total(current, ["year"])
-        .rename(columns={"value": "oda_current"})[[*DONOR_KEYS, "oda_current"]]
-        .merge(
-            with_dac_total(constant, ["year"]).rename(
-                columns={"value": "oda_constant"}
-            )[[*DONOR_KEYS, "oda_constant"]],
-            on=DONOR_KEYS,
-            how="left",
-            validate="1:1",
-        )
+    with_total = with_dac_total(current, ["year"])
+    constant = to_usd_constant(with_total, base_year=base_year, provenance=provenance)
+    table = with_total.rename(columns={"value": "oda_current"})[
+        [*DONOR_KEYS, "oda_current"]
+    ].merge(
+        constant.rename(columns={"value": "oda_constant"})[
+            [*DONOR_KEYS, "oda_constant"]
+        ],
+        on=DONOR_KEYS,
+        how="left",
+        validate="1:1",
     )
 
     member_gni = get_member_gni(ctx, years[0], years[-1], provenance=provenance)

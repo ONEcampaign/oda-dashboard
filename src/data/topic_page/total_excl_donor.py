@@ -82,17 +82,26 @@ def read_total_and_idrc(ctx: oda.Context, provenance: ProvenanceLog) -> pd.DataF
         basis=NET,
         by=["provider", "year", "line"],
     )
-    current = pd.concat(
-        [
-            total.assign(indicator=TOTAL_ODA),
-            idrc.assign(indicator=IDRC),
-        ],
+    keys = ["donor_code", "year", "value"]
+    total = to_usd_constant(
+        with_dac_total(total[keys], ["year"]),
+        base_year=CONSTANT_YEAR,
+        provenance=provenance,
+    )
+    idrc = with_dac_total(
+        to_usd_constant(idrc[keys], base_year=CONSTANT_YEAR, provenance=provenance),
+        ["year"],
+    )
+    constant = pd.concat(
+        [total.assign(indicator=TOTAL_ODA), idrc.assign(indicator=IDRC)],
         ignore_index=True,
-    )[["donor_code", "year", "indicator", "value"]]
-    constant = to_usd_constant(current, base_year=CONSTANT_YEAR, provenance=provenance)
-    constant["donor_name"] = constant["donor_code"].map(DAC_COUNTRIES)
+    )
     wide = (
-        with_dac_total(constant, ["year", "indicator"])
+        constant.assign(
+            donor_name=constant["donor_name"].fillna(
+                constant["donor_code"].map(DAC_COUNTRIES)
+            )
+        )
         .pivot(index=["donor_name", "year"], columns="indicator", values="value")
         .reset_index()
         .rename_axis(None, axis=1)

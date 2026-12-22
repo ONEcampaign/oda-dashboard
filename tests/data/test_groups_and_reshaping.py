@@ -3,15 +3,19 @@
 import pandas as pd
 import pytest
 
+from src.data.analysis_tools import transformations
 from src.data.analysis_tools.naming import map_config_values
 from src.data.analysis_tools.transformations import (
+    add_currencies_and_prices,
     build_donor_group_totals,
     drop_empty_series,
     drop_empty_values,
     widen_currency_price,
+    with_dac_total_oda_index,
 )
 from src.data.config import (
     DAC_COUNTRIES,
+    DAC_COUNTRIES_CODE,
     DONOR_GROUPS,
     EU_INSTITUTIONS,
     NON_DAC_COUNTRIES,
@@ -38,6 +42,58 @@ def test_all_bilateral_donors_is_dac_plus_non_dac_without_eu_institutions():
         value["All bilateral donors"]
         == value["DAC countries"] + value["Non-DAC countries"]
     )
+
+
+def test_only_dac_total_oda_takes_the_dac_price_index(monkeypatch: pytest.MonkeyPatch):
+    germany = 5
+    # Constant USD factors; the DAC total's differs from what its members' would imply.
+    factor = {US: 1.0, germany: 2.0, SAUDI_ARABIA: 3.0, DAC_COUNTRIES_CODE: 1.25}
+
+    def factors(*, entities, years, **_) -> pd.DataFrame:
+        return pd.DataFrame(
+            [
+                (code, year, "USD", "constant", factor[code])
+                for code in set(entities)
+                for year in set(years)
+            ],
+            columns=["donor_code", "year", "currency", "price", "factor"],
+        )
+
+    monkeypatch.setattr(transformations, "conversion_factors", factors)
+    donors = pd.DataFrame(
+        {
+            "year": [2020] * 3,
+            "donor_code": [US, germany, SAUDI_ARABIA],
+            "value": [10.0, 20.0, 1.0],
+        }
+    )
+    converted = add_currencies_and_prices(
+        pd.concat(
+            [
+                donors.assign(indicator_name=name)
+                for name in ("Total ODA", "Debt relief")
+            ]
+        ),
+        base_year=2021,
+    )
+    group_cols = ["year", "indicator_name", "currency", "price"]
+    totals = with_dac_total_oda_index(
+        build_donor_group_totals(converted, group_cols), group_cols, base_year=2021
+    )
+
+    def value(group: str, indicator: str, price: str) -> float:
+        frame = totals[group]
+        rows = (frame["indicator_name"] == indicator) & (frame["price"] == price)
+        return frame.loc[rows, "value"].item()
+
+    member_sum = 10.0 * 1.0 + 20.0 * 2.0
+    assert value("DAC countries", "Total ODA", "current") == 30.0
+    assert value("DAC countries", "Total ODA", "constant") == 30.0 * 1.25
+    assert value("DAC countries", "Debt relief", "constant") == member_sum
+    assert value("All bilateral donors", "Total ODA", "current") == 31.0
+    assert value("All bilateral donors", "Total ODA", "constant") == 30.0 * 1.25 + 3.0
+    assert value("All bilateral donors", "Debt relief", "constant") == member_sum + 3.0
+    assert value("G7 countries", "Total ODA", "constant") == member_sum
 
 
 def long_frame() -> pd.DataFrame:

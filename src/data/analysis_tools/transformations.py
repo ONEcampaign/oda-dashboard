@@ -42,6 +42,8 @@ from src.data.config import (
     CRS_REGIONS,
     CRS_UNCLASSIFIED_INCOME,
     CRS_UNCLASSIFIED_REGION,
+    DAC_COUNTRIES_CODE,
+    DAC_COUNTRIES_NAME,
     DONOR_GROUPS,
     EU27_COUNTRIES_NAME,
     EU27_EUI_NAME,
@@ -49,6 +51,7 @@ from src.data.config import (
     INT32_MAX,
     LDC_GROUP,
     LDC_LABEL,
+    NON_DAC_COUNTRIES_NAME,
     ODA_ELIGIBLE,
     SAHEL_RECIPIENTS,
     TOTAL_ODA,
@@ -747,6 +750,58 @@ def build_donor_group_totals(
     return {
         name: get_group_total(df, members, group_cols=group_cols, group_name=name)
         for name, members in DONOR_GROUPS.items()
+    }
+
+
+def with_dac_total_oda_index(
+    group_totals: dict[str, pd.DataFrame],
+    group_cols: list[str],
+    *,
+    base_year: int,
+    provenance: ProvenanceLog | None = None,
+) -> dict[str, pd.DataFrame]:
+    """Convert the DAC countries' Total ODA with the OECD's factors for the DAC total.
+
+    Its real-terms changes then match the OECD's whatever the base year. The sum of members
+    converted one by one depends on the base year, because each has its own prices and
+    exchange rates. "All bilateral donors" is that total plus Non-DAC countries. Every other
+    indicator stays the sum of its converted members, as the OECD builds it: the factor
+    reflects the mix of donors in Total ODA, which a single indicator need not share.
+
+    Args:
+        group_totals: Output of build_donor_group_totals on converted data.
+        group_cols: Its group columns, with indicator_name, currency and price.
+        base_year: Base year of the constant prices.
+        provenance: Log to record the DAC1 release of the factors in.
+
+    Returns:
+        The same groups, with those two groups' Total ODA replaced.
+    """
+
+    def is_total_oda(df: pd.DataFrame) -> pd.Series:
+        return df["indicator_name"] == TOTAL_ODA
+
+    dac = group_totals[DAC_COUNTRIES_NAME].loc[is_total_oda]
+    usd_current = dac.loc[(dac["currency"] == "USD") & (dac["price"] == "current")]
+    dac = add_currencies_and_prices(
+        usd_current.assign(donor_code=DAC_COUNTRIES_CODE),
+        base_year=base_year,
+        provenance=provenance,
+    ).drop(columns="donor_code")
+    all_bilateral = (
+        pd.concat([dac, group_totals[NON_DAC_COUNTRIES_NAME].loc[is_total_oda]])
+        .groupby(group_cols, observed=True, dropna=False)["value"]
+        .sum()
+        .reset_index()
+        .assign(donor_name=ALL_BILATERAL_DONORS)
+    )
+    replaced = {DAC_COUNTRIES_NAME: dac, ALL_BILATERAL_DONORS: all_bilateral}
+    return group_totals | {
+        name: pd.concat(
+            [group_totals[name].loc[lambda d: ~is_total_oda(d)], total],
+            ignore_index=True,
+        )
+        for name, total in replaced.items()
     }
 
 
