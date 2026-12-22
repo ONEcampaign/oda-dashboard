@@ -156,15 +156,15 @@ RECIPIENTS_TIME: dict[str, int] = {"start": 1990, "end": 2025, "base": 2025}
 IMPUTED_MULTILATERAL_START_YEAR: int = 2013
 SECTORS_TIME: dict[str, int] = {
     "start": IMPUTED_MULTILATERAL_START_YEAR,
-    "end": 2024,
-    "base": 2024,
+    "end": 2025,
+    "base": 2025,
 }
 # oecd.crs.gender_marker starts in 2010 and refuses earlier years.
 MARKERS_START_YEAR: int = 2010
 GENDER_TIME: dict[str, int] = {
     "start": MARKERS_START_YEAR,
-    "end": 2024,
-    "base": 2024,
+    "end": 2025,
+    "base": 2025,
 }
 
 # The DAC switched its headline ODA measure from net flows to grant equivalents in 2018, so

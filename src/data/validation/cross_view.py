@@ -489,7 +489,7 @@ def _sectors_by_donor_sector(views: ViewReader, column: str) -> pd.DataFrame:
 
 
 def view_sector_shares(views: ViewReader) -> pd.DataFrame:
-    """Each sector's share of the donor-year total across sectors (constant 2024 USD)."""
+    """Each sector's share of the donor-year total across sectors (constant USD)."""
     df = _sectors_by_donor_sector(views, "value_usd_constant")
     total = df.groupby(["year", "donor"])["value_usd_constant"].transform("sum")
     return df.assign(**{VALUE: df["value_usd_constant"] / total}).drop(
@@ -577,11 +577,11 @@ def _rebase_dac_members(
 ) -> pd.DataFrame:
     """Rebase DAC members' current USD to the financing view's base and add their sum.
 
-    The sectors and recipients views' constant prices are base 2024 while the topic page's
-    are base 2025, and a group has no single deflator. So each member's current USD is
-    converted with its own constant/current ratio of Total ODA in the financing view (base
-    2025), and DAC countries is the sum of the members. A member-year with no row for a
-    label received nothing (0). Only years present in ``current`` are kept.
+    A view's base year can differ from the topic page's, which is the financing view's, and
+    a group has no single deflator. So each member's current USD is converted with its own
+    constant/current ratio of Total ODA in the financing view, and DAC countries is the sum
+    of the members. A member-year with no row for a label received nothing (0). Only years
+    present in ``current`` are kept.
 
     Args:
         views: The view reader (the financing view supplies the ratios).
@@ -589,7 +589,7 @@ def _rebase_dac_members(
         keys: The label columns besides year and donor (e.g. ``("recipient",)``).
 
     Returns:
-        ``year``, ``donor``, ``keys`` and ``value`` in USD mn, constant 2025, for every
+        ``year``, ``donor``, ``keys`` and ``value`` in constant USD mn, for every
         DAC member and for DAC countries.
     """
     financing = _financing_total_oda(views)
@@ -675,7 +675,7 @@ CROSS_CHECKS: tuple[CrossCheck, ...] = (
         keys=("year", "donor", "indicator"),
         tolerance=Tolerance(absolute=0.002),
         note="key_sector_shares vs sectors view at ODA eligible countries: sector / all "
-        "sectors, bilateral + imputed multilateral, constant 2024 USD.",
+        "sectors, bilateral + imputed multilateral, constant USD.",
         unit="share",
     ),
     CrossCheck(

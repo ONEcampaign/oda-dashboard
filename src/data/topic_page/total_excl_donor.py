@@ -146,8 +146,8 @@ def _key_numbers(dac: pd.DataFrame) -> dict[str, str]:
     All are for LATEST_YEAR_DETAIL, the last year with ODA to Ukraine.
 
     Args:
-        dac: The DAC countries rows of oda_covid, indexed by Year, before the latest year's
-            Other ODA moves to Preliminary.
+        dac: The DAC countries rows of oda_covid, indexed by Year, before a
+            preliminary year's Other ODA moves to Preliminary.
 
     Raises:
         ValueError: If ODA to Ukraine does not end in LATEST_YEAR_DETAIL.
@@ -180,9 +180,10 @@ def total_oda_excluding_covid_ukraine_idrc(
 ) -> None:
     """Write oda_covid.csv: Total ODA and its parts per DAC member and year, DAC first.
 
-    The latest year is preliminary, so its "Other ODA" moves to the Preliminary column. Other
-    ODA takes away COVID-19 ODA only where the static series has it (add_covid_oda), so a
-    missing COVID figure leaves it equal to Total ODA less IDRC and Ukraine.
+    A year after LATEST_YEAR_DETAIL has no ODA to Ukraine, so its "Other ODA" is preliminary
+    and moves to the Preliminary column. Other ODA takes away COVID-19 ODA only where the
+    static series has it (add_covid_oda), so a missing COVID figure leaves it equal to Total
+    ODA less IDRC and Ukraine.
 
     Args:
         ctx: From open_context.
@@ -220,7 +221,7 @@ def total_oda_excluding_covid_ukraine_idrc(
         _key_numbers(full_data[is_dac].set_index("Year")),
     )
 
-    is_preliminary = full_data["Year"] == LATEST_YEAR_AGG
+    is_preliminary = full_data["Year"] > LATEST_YEAR_DETAIL
     full_data["Preliminary"] = full_data[OTHER_ODA].where(is_preliminary)
     full_data.loc[is_preliminary, OTHER_ODA] = None
 
