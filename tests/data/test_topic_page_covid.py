@@ -115,8 +115,8 @@ def test_contributions_take_a_three_year_share_or_the_parent_funds() -> None:
     assert sorted(result["value"]) == pytest.approx([2.0, 10.0])
 
 
-def test_marked_covax_money_counts_in_full_and_once(tmp_path: Path) -> None:
-    """A tag or a COVAX title marks a core contribution; the rest is left to be shared."""
+def test_covax_money_counts_in_full_and_once(tmp_path: Path) -> None:
+    """Only a COVID-19 or COVAX title marks a core contribution; the rest is shared out."""
     gavi, us = covid.COVAX_CHANNELS[0], 302
     base = _crs_row(donor_code=us, bi_multi=2, purpose_code=99810) | {
         "channel_code": gavi,
@@ -126,7 +126,8 @@ def test_marked_covax_money_counts_in_full_and_once(tmp_path: Path) -> None:
     }
     rows = [
         base,
-        base | {"keywords": covid.COVID_KEYWORD, "usd_disbursement": 40.0},
+        base | {"project_title": "Covid-19 response", "usd_disbursement": 40.0},
+        base | {"keywords": covid.COVID_KEYWORD, "long_description": "COVID-19"},
         base | {"project_title": "Gavi COVAX AMC", "usd_disbursement": 5.0},
         base | {"channel_code": covid.GLOBAL_FUND_CHANNEL, "project_title": "COVAX"},
         base | {"bi_multi": 1, "project_title": "COVAX"},
@@ -141,12 +142,12 @@ def test_marked_covax_money_counts_in_full_and_once(tmp_path: Path) -> None:
             "donor_code": us,
             "channel_code": [gavi, ADB],
             "year": 2021,
-            "value": [55.0, 7],
+            "value": [65.0, -2.0],
         }
     )
     covax, rest = covid.split_covax(core, marked)
     assert covax["value"].tolist() == [45.0]
-    assert rest.set_index("channel_code")["value"].to_dict() == {gavi: 10.0, ADB: 7.0}
+    assert rest.set_index("channel_code")["value"].to_dict() == {gavi: 20.0, ADB: -2.0}
     with pytest.raises(ValueError, match="exceeds"):
         covid.split_covax(core.assign(value=1.0), marked)
 

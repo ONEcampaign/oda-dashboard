@@ -7,7 +7,7 @@ spreads a member's core contributions as oda-data's imputation does, by what the
 spent over the three years ending in the contribution's year, so it falls more slowly than the
 organisations' own COVID-19 spending.
 
-Contributions to Gavi and IFFIm that donors mark as COVID-19 or COVAX money count in full in the
+Contributions to Gavi and IFFIm that donors title as COVID-19 or COVAX money count in full in the
 year they were paid, since the two tag little of what they spent on COVAX.
 
 The Global Fund's COVID-19 spending is what its annual financial reports give, because its CRS
@@ -78,7 +78,8 @@ GLOBAL_FUND_COVID: dict[int, float] = {
 }
 # Gavi and IFFIm, the channels of the COVAX Advance Market Commitment.
 COVAX_CHANNELS: tuple[int, ...] = (47122, 47107)
-# Words that mark a contribution as COVID-19 money, in its title or descriptions.
+# Words that mark a contribution as COVID-19 money in its title. The keyword and descriptions
+# do not: donors also give them to general support, such as Canada's to Gavi for 2021-2025.
 COVID_WORDS: str = "covid|covax"
 # The sector given to spending that is not COVID-19 ODA to health.
 OTHER: int = 0
@@ -300,9 +301,7 @@ def allocate_covid(core: pd.DataFrame, spending: pd.DataFrame) -> pd.DataFrame:
 
 
 def covax_contributions(crs_path: str) -> pd.DataFrame:
-    """Read DAC members' core contributions to COVAX_CHANNELS marked as COVID-19 money.
-
-    A contribution is marked by COVID_KEYWORD or by COVID_WORDS in its text.
+    """Read DAC members' core contributions to COVAX_CHANNELS titled as COVID-19 money.
 
     Args:
         crs_path: Path of the CRS bulk parquet file.
@@ -321,10 +320,7 @@ def covax_contributions(crs_path: str) -> pd.DataFrame:
                 AND list_contains($channels, channel_code)
                 AND category = 10 AND bi_multi = $core
                 AND year BETWEEN $first AND $last
-                AND (coalesce(contains(keywords, $keyword), false)
-                    OR regexp_matches(
-                        concat_ws(' ', project_title, short_description,
-                            long_description), $words, 'i'))
+                AND regexp_matches(project_title, $words, 'i')
             GROUP BY ALL
             HAVING covax > 0
             """,
@@ -335,7 +331,6 @@ def covax_contributions(crs_path: str) -> pd.DataFrame:
                 "core": CORE_CONTRIBUTION,
                 "first": min(YEARS),
                 "last": max(YEARS),
-                "keyword": COVID_KEYWORD,
                 "words": COVID_WORDS,
             },
         ).df()
@@ -357,20 +352,19 @@ def split_covax(
         ValueError: If COVAX money has no core contribution at least as large.
     """
     keys = ["donor_code", "channel_code", "year"]
-    merged = core.merge(covax, on=keys, how="outer", validate="1:1").fillna(
-        {"value": 0.0, "covax": 0.0}
-    )
+    matched = covax.merge(core, on=keys, how="left", validate="1:1")
     # The CRS and MultiSystem round differently, by less than US$0.01 million.
-    excess = merged[merged["covax"] > merged["value"] + 0.01]
+    excess = matched[matched["covax"] > matched["value"].fillna(0) + 0.01]
     if not excess.empty:
         raise ValueError(
             "COVAX money in the CRS exceeds the MultiSystem's core contribution:\n"
             f"{excess.to_string(index=False)}"
         )
-    earmarked = merged[merged["covax"] > 0]
+    rest = core.merge(covax, on=keys, how="left", validate="1:1")
+    rest["value"] = rest["value"] - rest["covax"].fillna(0)
     return (
-        earmarked[keys].assign(value=earmarked["covax"]),
-        merged[keys].assign(value=(merged["value"] - merged["covax"]).clip(lower=0)),
+        covax.rename(columns={"covax": "value"})[[*keys, "value"]],
+        rest[[*keys, "value"]],
     )
 
 
