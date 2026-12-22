@@ -347,7 +347,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "duckdb", specifier = ">=1.4.0" },
-    { name = "oda-data", specifier = "==3.0.2" },
+    { name = "oda-data", specifier = "==3.0.3" },
     { name = "oda-reader", specifier = "==1.18.2" },
     { name = "pandas", specifier = ">=2.3.2,<3" },
     { name = "pandas-stubs", specifier = "~=2.3.3" },
@@ -366,7 +366,7 @@ dev = [
 
 [[package]]
 name = "oda-data"
-version = "3.0.2"
+version = "3.0.3"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "duckdb" },
@@ -377,9 +377,9 @@ dependencies = [
     { name = "readerkit" },
     { name = "resolvekit" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/d8/2b/f0a277fd5684d071df465633737eae7944a1b9d13de981c9f588f99da1ff/oda_data-3.0.2.tar.gz", hash = "sha256:07ac3cc78c698c5893b0b4d89b1ac21c6ed4aa87b61b57677f74956250a96a72", size = 240314, upload-time = "2026-12-18T13:20:05.53Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/41/11/5c0262bd03ae8ddeb36d9f353a5367187d3576573de242086910ee4e72ef/oda_data-3.0.3.tar.gz", hash = "sha256:15b3a20d983e1497cc1e9119ca0d2cd8aef58a524f815e27b86c601942fd7053", size = 240338, upload-time = "2026-12-22T21:26:22.79Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/e8/17/e2db4a23d55a6819dc6bdc5fa78554d01527dc07a2aa9841e07d2d4ea9a3/oda_data-3.0.2-py3-none-any.whl", hash = "sha256:8d97b6d6e8f9ccc15e4830a62be4e5e5cb55fc3d989200f04a2fecaf32d508e9", size = 259980, upload-time = "2026-12-18T13:20:03.969Z" },
+    { url = "https://files.pythonhosted.org/packages/cf/07/599622be55bf4e0536f3d94ec70fa3a68fbf435f96d66d99526babb1a8d1/oda_data-3.0.3-py3-none-any.whl", hash = "sha256:4f8b8ced556525c0e067b0c3049e8ee1f133fe746d16270bb5a15086e55e8ad3", size = 260008, upload-time = "2026-12-22T21:26:21.588Z" },
 ]
 
 [[package]]
