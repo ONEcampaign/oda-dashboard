@@ -11,7 +11,9 @@ from src.data.topic_page import covid
 from src.data.topic_page.common import LATEST_YEAR_DETAIL
 
 GLOBAL_FUND: int = 1312
-GLOBAL_FUND_CHANNEL: int = 47045
+ADB: int = 46004
+# The fund whose spending the CRS reports under the Asian Development Bank.
+ASIAN_DEVELOPMENT_FUND: int = 46005
 UNTAGGED: str = "#Digitalisation"
 
 
@@ -46,30 +48,71 @@ def test_channel_spending_counts_covid_health_once(tmp_path: Path) -> None:
     path = tmp_path / "crs.parquet"
     pd.DataFrame(rows).to_parquet(path)
     result = covid.channel_spending(str(path), range(2021, 2022))
-    assert result.to_dict("records") == [
+    assert result.set_index(["channel", "year", "sector"])["value"].to_dict() == {
+        (covid.GLOBAL_FUND_CHANNEL, 2021, covid.COVID_PURPOSE): 30.0,
+        (covid.GLOBAL_FUND_CHANNEL, 2021, covid.OTHER): 30.0,
+    }
+
+
+def test_multilateral_reporter_without_a_channel_raises(tmp_path: Path) -> None:
+    path = tmp_path / "crs.parquet"
+    pd.DataFrame([_crs_row(agency_code=987)]).to_parquet(path)
+    with pytest.raises(ValueError, match="987"):
+        covid.channel_spending(str(path), range(2021, 2022))
+
+
+def _spending(rows: list[tuple[int, int, int, float]]) -> pd.DataFrame:
+    return pd.DataFrame(rows, columns=["channel", "year", "sector", "value"])
+
+
+def test_global_fund_spending_is_what_it_reports() -> None:
+    """Its tags are ignored whether they cover most grants or, as in 2025, none."""
+    fund = covid.GLOBAL_FUND_CHANNEL
+    spending = _spending(
+        [
+            (fund, 2019, covid.OTHER, 3_500.0),
+            (fund, 2024, covid.COVID_PURPOSE, 3_600.0),
+            (fund, 2024, covid.OTHER, 1_400.0),
+            (fund, 2025, covid.OTHER, 4_000.0),
+            (ADB, 2024, covid.COVID_PURPOSE, 7.0),
+        ]
+    )
+    result = covid.with_reported_global_fund(spending)
+    values = result.set_index(["channel", "year", "sector"])["value"]
+    for year, total in ((2024, 5_000.0), (2025, 4_000.0)):
+        reported = covid.GLOBAL_FUND_COVID[year]
+        assert values[(fund, year, covid.COVID_PURPOSE)] == reported
+        assert values[(fund, year, covid.OTHER)] == total - reported
+    assert values[(fund, 2019, covid.OTHER)] == 3_500.0
+    assert values[(ADB, 2024, covid.COVID_PURPOSE)] == 7.0
+
+
+def test_global_fund_year_without_a_reported_figure_raises() -> None:
+    spending = _spending([(covid.GLOBAL_FUND_CHANNEL, 2099, covid.OTHER, 1.0)])
+    with pytest.raises(ValueError, match="2099"):
+        covid.with_reported_global_fund(spending)
+
+
+def test_contributions_take_a_three_year_share_or_the_parent_funds() -> None:
+    spending = _spending(
+        [
+            (ADB, 2018, covid.COVID_PURPOSE, 500.0),
+            (ADB, 2019, covid.OTHER, 100.0),
+            (ADB, 2020, covid.OTHER, 100.0),
+            (ADB, 2021, covid.OTHER, 100.0),
+            (ADB, 2021, covid.COVID_PURPOSE, 100.0),
+        ]
+    )
+    core = pd.DataFrame(
         {
-            "channel_code": GLOBAL_FUND_CHANNEL,
+            "donor_code": [701, 701],
+            "channel_code": [ADB, ASIAN_DEVELOPMENT_FUND],
             "year": 2021,
-            "total": 60.0,
-            "covid": 30.0,
-        }
-    ]
-
-
-def test_covid_shares_cover_three_years_to_the_contribution() -> None:
-    spending = pd.DataFrame(
-        {
-            "channel_code": [1, 1, 1, 1, 2],
-            "year": [2019, 2020, 2021, 2022, 2021],
-            "total": [100.0, 100.0, 100.0, 200.0, 0.0],
-            "covid": [90.0, 0.0, 60.0, 40.0, 0.0],
+            "value": [8.0, 40.0],
         }
     )
-    shares = covid.covid_shares(spending, range(2021, 2023))
-    assert shares.set_index(["channel_code", "year"])["share"].to_dict() == {
-        (1, 2021): pytest.approx(150 / 300),
-        (1, 2022): pytest.approx(100 / 400),
-    }
+    result = covid.allocate_covid(core, spending)
+    assert sorted(result["value"]) == pytest.approx([2.0, 10.0])
 
 
 def test_bilateral_covid_counts_the_control_purpose_once(
